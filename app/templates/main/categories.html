@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import cat_icon %}
+{% block title %}Categories{% endblock %}
+{% block breadcrumbs %}<nav class="wrap crumbs" aria-label="Breadcrumb"><a href="{{ url_for('main.home') }}">Home</a> / Categories</nav>{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <h1>Shop by category</h1>
+    <p class="muted-lg">Browse products from approved sellers.</p>
+    <div class="grid-3">
+      {% for c in categories %}
+      <a class="card cat-card" href="{{ url_for('products.catalogue', category=c.name) }}">
+        <span class="ic">{{ cat_icon(c.name) }}</span>
+        <h3>{{ c.name }}</h3>
+        <p>{{ c.description }}</p>
+        <span class="muted">{{ c.n }} product{{ '' if c.n == 1 else 's' }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

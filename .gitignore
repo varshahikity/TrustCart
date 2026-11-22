@@ -1,0 +1,13 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+instance/*.db
+instance/*.db-wal
+instance/*.db-shm
+instance/backups/*
+uploads/*/*
+!uploads/*/.gitkeep
+.pytest_cache/
+.vscode/

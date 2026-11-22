@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import status_badge, icon, cat_icon, csrf %}
+{% block title %}{{ p.name }}{% endblock %}
+{% block breadcrumbs %}<nav class="wrap crumbs" aria-label="Breadcrumb"><a href="{{ url_for('products.catalogue') }}">Products</a> / <a href="{{ url_for('products.catalogue', category=p.category) }}">{{ p.category }}</a> / {{ p.name }}</nav>{% endblock %}
+{% block content %}
+<section class="section tight">
+  <div class="wrap detail">
+    <div class="detail-img">{% set img = product_image(p) %}{% if img %}<img src="{{ img }}" alt="{{ p.name }}">{% else %}{{ cat_icon(p.category) }}{% endif %}</div>
+    <div>
+      <p class="kicker">{{ p.business_name|upper }}</p>
+      <h1 class="h1-sm">{{ p.name }}</h1>
+      <p class="stock {{ 'low' if p.stock < 10 }}">{{ 'Only ' ~ p.stock ~ ' left' if p.stock < 10 else 'In stock, ' ~ p.stock ~ ' units' }}</p>
+      <p class="price big">₹{{ '{:,.2f}'.format(p.price) }}</p>
+      <p>{{ p.description or 'No description provided.' }}</p>
+      {% if not g.user %}
+        <div class="actions"><a class="btn btn-primary" href="{{ url_for('auth.login', next=request.path) }}">Log in to buy</a>
+          <a class="btn btn-ghost" href="{{ url_for('auth.register') }}">Create account</a></div>
+      {% elif g.user.role != 'customer' %}
+        <p class="note">Only customer accounts can place orders.</p>
+      {% else %}
+        <form method="post" action="{{ url_for('orders.cart_add') }}" class="buy-form">
+          {{ csrf() }}<input type="hidden" name="product_id" value="{{ p.id }}">
+          <label for="qty">Quantity</label>
+          <input id="qty" class="qty" name="quantity" type="number" min="1" max="{{ [p.stock, 10]|min }}" value="1">
+          <div class="actions">
+            <button class="btn btn-primary" name="buy_now" value="1" type="submit">Book Now</button>
+            <button class="btn btn-ghost" type="submit">{{ icon('cart', 18) }} Add to Cart</button>
+          </div>
+        </form>
+      {% endif %}
+      <div class="seller-panel">
+        <div class="sp-head"><strong>{{ icon('store', 18) }} {{ p.business_name }}</strong><span class="badge badge-approved">Approved Seller</span></div>
+        <p>Business documents reviewed and approved by an administrator{% if p.reviewed_at %} on {{ p.reviewed_at[:10] }}{% endif %}.
+          <a href="{{ url_for('main.seller_info', seller_id=p.sid) }}">View seller</a></p>
+      </div>
+      <div class="card info-table">
+        <h2>Product information</h2>
+        <dl>
+          <div><dt>Category</dt><dd>{{ p.category }}</dd></div>
+          <div><dt>Product ID</dt><dd>P-{{ '%04d'|format(p.id) }}</dd></div>
+          <div><dt>Listed by</dt><dd>{{ p.business_name }}</dd></div>
+          <div><dt>Listed on</dt><dd>{{ p.created_at[:10] }}</dd></div>
+          <div><dt>Availability</dt><dd>{{ p.stock }} units in stock</dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

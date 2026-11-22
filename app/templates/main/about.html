@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}About{% endblock %}
+{% block breadcrumbs %}<nav class="wrap crumbs" aria-label="Breadcrumb"><a href="{{ url_for('main.home') }}">Home</a> / About</nav>{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap narrow">
+    <h1>About {{ brand }}</h1>
+    <p>Many online shops focus on listing and buying. They give little structure to checking who a seller is, or to checking that the package at your door matches the order on record.</p>
+    <p>{{ brand }} is an engineering mini-project that joins four steps into one workflow: seller document review, administrator approval, order-linked QR codes, and customer mismatch reporting.</p>
+    <h2>Technology</h2>
+    <p>Flask and SQLite on the server, OCR with rule-based checks for documents, and QR codes generated and read in the browser. It does not use a trained machine-learning model, a payment gateway, or any government API.</p>
+  </div>
+</section>
+{% endblock %}

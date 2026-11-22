@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, field, icon %}
+{% block title %}Seller registration{% endblock %}
+{% block breadcrumbs %}<nav class="wrap crumbs" aria-label="Breadcrumb"><a href="{{ url_for('main.home') }}">Home</a> / Seller registration</nav>{% endblock %}
+{% block content %}
+<section class="section tight">
+  <div class="wrap center">
+    <span class="pill">{{ icon('store', 16) }} Seller onboarding</span>
+    <h1 class="h1-sm">Seller Registration</h1>
+    <p class="muted-lg">Register your business and upload documents. An administrator reviews them before your store goes live.</p>
+  </div>
+  <form class="wrap reg-grid" method="post" enctype="multipart/form-data" novalidate>
+    {{ csrf() }}
+    <div class="card form-card">
+      <div class="two">
+        {{ field('name', 'Full name', errors, values, placeholder='e.g. Rohit Sharma', autocomplete='name') }}
+        {{ field('business_name', 'Business name', errors, values, placeholder='e.g. Demo Electronics') }}
+      </div>
+      <div class="two">
+        {{ field('email', 'Email', errors, values, type='email', placeholder='business@example.com', autocomplete='email') }}
+        {{ field('phone', 'Phone number', errors, values, type='tel', placeholder='+91 98200 12345', autocomplete='tel') }}
+      </div>
+      <div class="two">
+        {{ field('password', 'Password', errors, values, type='password', autocomplete='new-password', hint='At least 8 characters, with a letter and a number.') }}
+        {{ field('confirm_password', 'Confirm password', errors, values, type='password', autocomplete='new-password') }}
+      </div>
+      <div class="field {% if errors.address %}has-error{% endif %}">
+        <label for="f-address">Business address</label>
+        <textarea id="f-address" name="address" rows="3" placeholder="Street, locality, city, state, PIN" required>{{ values.get('address', '') }}</textarea>
+        {% if errors.address %}<small class="error">{{ errors.address }}</small>{% endif %}
+      </div>
+      <div class="two">
+        <div class="field {% if errors.business_type %}has-error{% endif %}">
+          <label for="f-business_type">Business type</label>
+          <select id="f-business_type" name="business_type" required>
+            <option value="">Select business type</option>
+            {% for t in business_types %}<option value="{{ t }}" {% if values.get('business_type') == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+          </select>
+          {% if errors.business_type %}<small class="error">{{ errors.business_type }}</small>{% endif %}
+        </div>
+        {{ field('registration_number', 'Business registration number', errors, values, placeholder='e.g. DEMO-REG-0001', hint='Use a synthetic number in the demo.') }}
+      </div>
+      <div class="two">
+        {{ field('gstin', 'GSTIN (if GST-registered)', errors, values, placeholder='15 characters, e.g. 29ABCDE1234F1Z5', required=False, hint='Leave blank if your business has no GST registration.') }}
+        <div class="field {% if errors.seller_role %}has-error{% endif %}"><label for="f-seller_role">Your role in the business</label>
+          <select id="f-seller_role" name="seller_role" required><option value="">Choose your role</option>
+            {% for k, v in roles %}<option value="{{ k }}" {% if values.get('seller_role') == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+          {% if errors.seller_role %}<small class="error">{{ errors.seller_role }}</small>{% else %}<small class="hint">Representatives and employees can register, with a letter from the owner.</small>{% endif %}</div>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">Submit for review</button>
+      <p class="auth-alt">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+    </div>
+    <aside>
+      <div class="card upload-card">
+        <h2>Upload business documents</h2>
+        <p class="muted">The first three are required. PDF, JPG or PNG, up to 5 MB each.</p>
+        {% for key, label, hint in slots %}
+        <div class="upload {% if errors.get(key) %}has-error{% endif %}">
+          <label for="f-{{ key }}">{{ label }}</label>
+          <input id="f-{{ key }}" name="{{ key }}" type="file" accept=".pdf,.jpg,.jpeg,.png" required>
+          <small class="hint">{{ hint }}</small>
+          {% if errors.get(key) %}<small class="error">{{ errors[key] }}</small>{% endif %}
+        </div>
+        {% endfor %}
+        {% for key, label, hint in extra_slots %}
+        <div class="upload {% if errors.get(key) %}has-error{% endif %}">
+          <label for="f-{{ key }}">{{ label }} <span class="muted">(conditional)</span></label>
+          <input id="f-{{ key }}" name="{{ key }}" type="file" accept=".pdf,.jpg,.jpeg,.png">
+          <small class="hint">{{ hint }}</small>
+          {% if errors.get(key) %}<small class="error">{{ errors[key] }}</small>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <div class="note-box note-blue">Documents are screened with OCR and rules, then reviewed by an administrator. Approved sellers show an Approved Seller badge beside their products.</div>
+    </aside>
+  </form>
+</section>
+{% endblock %}

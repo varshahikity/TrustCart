@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, field %}
+{% block title %}Create a customer account{% endblock %}
+{% block content %}
+<section class="auth-wrap">
+  <div class="auth-card card">
+    <span class="pill">Customer account</span>
+    <h1 class="h1-sm">Create your account</h1>
+    <p class="muted">Shop from approved sellers and verify your orders.</p>
+    <form method="post" novalidate>
+      {{ csrf() }}
+      {{ field('name', 'Full name', errors, values, placeholder='e.g. Asha Rao', autocomplete='name') }}
+      {{ field('email', 'Email', errors, values, type='email', placeholder='you@example.com', autocomplete='email') }}
+      {{ field('phone', 'Phone number', errors, values, type='tel', placeholder='+91 98200 12345', autocomplete='tel') }}
+      <div class="two">
+        {{ field('password', 'Password', errors, values, type='password', autocomplete='new-password', hint='At least 8 characters, with a letter and a number.') }}
+        {{ field('confirm_password', 'Confirm password', errors, values, type='password', autocomplete='new-password') }}
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">Create account</button>
+    </form>
+    <p class="auth-alt">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a>. Want to sell? <a href="{{ url_for('sellers.register') }}">Register as a seller</a>.</p>
+  </div>
+</section>
+{% endblock %}

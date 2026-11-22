@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import product_card, status_badge %}
+{% block title %}{{ seller.business_name }}{% endblock %}
+{% block breadcrumbs %}<nav class="wrap crumbs" aria-label="Breadcrumb"><a href="{{ url_for('main.home') }}">Home</a> / <a href="{{ url_for('products.catalogue') }}">Products</a> / {{ seller.business_name }}</nav>{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <h1>{{ seller.business_name }}</h1>
+    <p>Verification status: {{ status_badge(seller.verification_status) }}</p>
+    <p class="muted">
+      {% if seller.verification_status == 'approved' %}
+        An administrator reviewed this seller's submitted documents{% if seller.reviewed_at %} on {{ seller.reviewed_at[:10] }}{% endif %}. Review is an aid, not a guarantee.
+      {% else %}
+        This seller is not approved, so no products are shown.
+      {% endif %}
+    </p>
+    <h2>Products</h2>
+    {% if products %}
+      <div class="grid">{% for p in products %}{{ product_card(p) }}{% endfor %}</div>
+    {% elif seller.verification_status == 'approved' %}
+      <div class="empty"><p>This seller has no products in stock right now.</p></div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

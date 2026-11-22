@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, field %}
+{% block title %}Resubmit application{% endblock %}
+{% block content %}
+<section class="section tight">
+  <div class="wrap narrow"><h1 class="h1-sm">Update and resubmit</h1>
+    <div class="note-box note-blue"><strong>{{ 'Automatic check result' if profile.admin_decision == 'auto_reject' else 'Administrator feedback' }}</strong><p>{{ profile.decision_reason }}</p></div></div>
+  <form class="wrap narrow" method="post" enctype="multipart/form-data" novalidate>
+    {{ csrf() }}
+    <div class="card form-card">
+      {{ field('business_name', 'Business name', errors, values) }}
+      <div class="field {% if errors.address %}has-error{% endif %}"><label for="f-address">Business address</label>
+        <textarea id="f-address" name="address" rows="3" required>{{ values.get('address', '') }}</textarea>{% if errors.address %}<small class="error">{{ errors.address }}</small>{% endif %}</div>
+      <div class="two">
+        <div class="field {% if errors.business_type %}has-error{% endif %}"><label for="f-business_type">Business type</label>
+          <select id="f-business_type" name="business_type">{% for t in business_types %}<option {% if values.get('business_type') == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+        {{ field('registration_number', 'Business registration number', errors, values) }}
+      </div>
+      <div class="two">
+        {{ field('gstin', 'GSTIN (if GST-registered)', errors, values, required=False) }}
+        <div class="field {% if errors.seller_role %}has-error{% endif %}"><label for="f-seller_role">Your role in the business</label>
+          <select id="f-seller_role" name="seller_role" required><option value="">Choose your role</option>
+            {% for k, v in roles %}<option value="{{ k }}" {% if values.get('seller_role') == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+          {% if errors.seller_role %}<small class="error">{{ errors.seller_role }}</small>{% endif %}</div>
+      </div>
+      <h2>Replace documents</h2><p class="muted">Only upload the documents you want to replace. Files you skip stay on record. Earlier files are kept.</p>
+      {% for key, label, hint in slots %}<div class="upload {% if errors.get(key) %}has-error{% endif %}"><label for="f-{{ key }}">{{ label }}</label>
+        <input id="f-{{ key }}" name="{{ key }}" type="file" accept=".pdf,.jpg,.jpeg,.png"><small class="hint">{{ hint }}</small>
+        {% if errors.get(key) %}<small class="error">{{ errors[key] }}</small>{% endif %}</div>{% endfor %}
+      {% for key, label, hint in extra_slots %}<div class="upload {% if errors.get(key) %}has-error{% endif %}"><label for="f-{{ key }}">{{ label }}{% if key in have %} <span class="muted">(one is on file)</span>{% endif %}</label>
+        <input id="f-{{ key }}" name="{{ key }}" type="file" accept=".pdf,.jpg,.jpeg,.png"><small class="hint">{{ hint }}</small>
+        {% if errors.get(key) %}<small class="error">{{ errors[key] }}</small>{% endif %}</div>{% endfor %}
+      <button class="btn btn-primary btn-block" type="submit">Resubmit for verification</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

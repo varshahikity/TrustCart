@@ -1,0 +1,1 @@
+A plain text file. Should be rejected: only PDF, JPG or PNG are accepted.

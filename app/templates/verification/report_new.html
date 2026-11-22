@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf %}
+{% block title %}Report a mismatch{% endblock %}
+{% block breadcrumbs %}<nav class="wrap crumbs" aria-label="Breadcrumb"><a href="{{ url_for('orders.order_detail', public_id=o.public_id) }}">{{ o.public_id }}</a> / Report a mismatch</nav>{% endblock %}
+{% block content %}
+<section class="section tight"><div class="wrap narrow">
+  <h1 class="h1-sm">Report a mismatch</h1>
+  <p class="muted">Order {{ o.public_id }} from {{ o.business_name }}. A report does not mean the seller is fraudulent; an administrator will review it.</p>
+  <form method="post" enctype="multipart/form-data" class="card form-card" novalidate>
+    {{ csrf() }}
+    <div class="field {% if errors.category %}has-error{% endif %}"><label for="category">What does not match?</label>
+      <select id="category" name="category" required><option value="">Choose one</option>{% for k, v in categories %}<option value="{{ k }}" {% if values.get('category') == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+      {% if errors.category %}<small class="error">{{ errors.category }}</small>{% endif %}</div>
+    <div class="field {% if errors.description %}has-error{% endif %}"><label for="description">Describe the problem</label>
+      <textarea id="description" name="description" rows="5" required>{{ values.get('description', '') }}</textarea>
+      {% if errors.description %}<small class="error">{{ errors.description }}</small>{% endif %}</div>
+    <div class="field {% if errors.evidence %}has-error{% endif %}"><label for="evidence">Photos (optional, up to {{ max_files }}, JPG or PNG)</label>
+      <input id="evidence" name="evidence" type="file" accept=".jpg,.jpeg,.png" multiple>
+      {% if errors.evidence %}<small class="error">{{ errors.evidence }}</small>{% endif %}</div>
+    <button class="btn btn-primary btn-block" type="submit">Submit report</button>
+  </form>
+</div></section>
+{% endblock %}

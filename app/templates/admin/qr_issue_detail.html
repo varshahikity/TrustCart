@@ -1,0 +1,22 @@
+{% extends "admin/base_admin.html" %}
+{% from "partials/macros.html" import status_badge, csrf %}
+{% block title %}QR report QI-{{ '%05d'|format(r.id) }}{% endblock %}
+{% block admin_content %}
+<p class="crumbs-inline"><a href="{{ url_for('admin.qr_issues') }}">QR problem reports</a> / QI-{{ '%05d'|format(r.id) }}</p>
+<h1 class="h1-sm">QR report QI-{{ '%05d'|format(r.id) }} {{ status_badge(r.status) }}</h1>
+<div class="two-col-admin">
+  <div class="card"><h2>Report</h2><dl class="facts"><dt>Customer</dt><dd>{{ r.customer }} ({{ r.customer_email }})</dd><dt>Problem</dt><dd>{{ itypes[r.issue_type] }}</dd>
+    <dt>Submitted</dt><dd>{{ r.created_at[:16] }}</dd><dt>Order</dt><dd>{% if r.public_id %}<a href="{{ url_for('admin.order_detail', public_id=r.public_id) }}">{{ r.public_id }}</a>{% else %}Not linked{% endif %}</dd>
+    <dt>Description</dt><dd>{{ r.description }}</dd>{% if r.scan_detail %}<dt>Scanner saw</dt><dd>{{ r.scan_detail }}</dd>{% endif %}</dl>
+    {% if r.evidence_path %}<h2>Photo</h2><div class="evidence"><a href="{{ url_for('verification.issue_evidence', issue_id=r.id) }}" target="_blank" rel="noopener"><img src="{{ url_for('verification.issue_evidence', issue_id=r.id) }}" alt="Customer photo"></a></div>{% endif %}</div>
+  <div class="card"><h2>Investigation</h2>
+    <p class="muted" style="margin-inline:1.3rem">A report is not proof of wrongdoing. Record what you found before closing it.</p>
+    <form method="post" action="{{ url_for('admin.qr_issue_update', issue_id=r.id) }}">{{ csrf() }}
+      <div class="field"><label for="resolution_notes">Finding / resolution (shown to the customer)</label><textarea id="resolution_notes" name="resolution_notes" rows="4">{{ r.resolution_notes or '' }}</textarea></div>
+      <div class="actions">
+        {% if r.status == 'submitted' %}<button class="btn btn-ghost" name="status" value="under_review">Start review</button>{% endif %}
+        {% if r.status in ('submitted', 'under_review') %}<button class="btn btn-primary" name="status" value="resolved" data-confirm="Mark this report as resolved?">Resolve</button>
+          <button class="btn btn-danger" name="status" value="dismissed" data-confirm="Dismiss this report?">Dismiss</button>{% endif %}</div></form>
+    {% if r.status in ('resolved', 'dismissed') %}<p class="muted" style="margin-inline:1.3rem">This report is closed.</p>{% endif %}</div>
+</div>
+{% endblock %}

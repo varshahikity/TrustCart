@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Access denied{% endblock %}
+{% block content %}
+<section class="section"><div class="wrap narrow">
+  <h1>You don't have access to this page</h1>
+  <p>Your account type can't open this area. If you think this is a mistake, sign in with a different account.</p>
+  <a class="btn btn-primary" href="{{ url_for('main.home') }}">Back to home</a>
+</div></section>
+{% endblock %}

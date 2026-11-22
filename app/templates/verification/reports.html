@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import status_badge %}
+{% block title %}My reports{% endblock %}
+{% block content %}
+<section class="section tight"><div class="wrap">
+  <h1 class="h1-sm">My reports</h1>
+  <h2>Package mismatch reports</h2>
+  {% if rows %}<div class="card"><div class="table-wrap"><table><thead><tr><th>Reference</th><th>Order</th><th>Category</th><th>Submitted</th><th>Status</th></tr></thead><tbody>
+    {% for r in rows %}<tr><td><a href="{{ url_for('verification.report_detail', report_id=r.id) }}">MR-{{ '%05d'|format(r.id) }}</a></td><td>{{ r.public_id }}</td><td>{{ cat[r.category] }}</td><td>{{ r.created_at[:10] }}</td><td>{{ status_badge(r.status) }}</td></tr>{% endfor %}
+  </tbody></table></div></div>{% else %}<div class="empty"><p>You have not submitted any package mismatch reports.</p></div>{% endif %}
+  <h2 style="margin-top:2rem">QR code problems</h2>
+  {% if issues %}<div class="card"><div class="table-wrap"><table><thead><tr><th>Reference</th><th>Problem</th><th>Submitted</th><th>Status</th></tr></thead><tbody>
+    {% for i in issues %}<tr><td><a href="{{ url_for('verification.issue_detail', issue_id=i.id) }}">QI-{{ '%05d'|format(i.id) }}</a></td><td>{{ itypes[i.issue_type] }}</td><td>{{ i.created_at[:10] }}</td><td>{{ status_badge(i.status) }}</td></tr>{% endfor %}
+  </tbody></table></div></div>{% else %}<div class="empty"><p>You have not reported any QR code problems. <a href="{{ url_for('verification.issue_new') }}">Report one</a>.</p></div>{% endif %}
+</div></section>
+{% endblock %}

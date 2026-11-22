@@ -1,0 +1,80 @@
+{% macro icon(name, size=20) -%}
+{%- set paths = {
+ 'store': '<path d="M3 9l1.5-5h15L21 9M3 9h18M3 9v11h18V9M9 20v-6h6v6"/>',
+ 'doc': '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4"/>',
+ 'shield': '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5"/>',
+ 'box': '<path d="M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/>',
+ 'qr': '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/>',
+ 'cart': '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 8H6"/>',
+ 'lock': '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ 'pin': '<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+ 'user': '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+ 'upload': '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+ 'monitor': '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+ 'home': '<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
+ 'tag': '<path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.2"/>',
+ 'bag': '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>',
+ 'shirt': '<path d="M8 3l-5 4 3 3 2-1v12h8V9l2 1 3-3-5-4a4 4 0 0 1-8 0z"/>',
+ 'book': '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5"/>',
+ 'check': '<path d="M5 12.5l4.5 4.5L19 7"/>',
+ 'grid': '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
+ 'list': '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+ 'flag': '<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>',
+ 'log': '<path d="M12 8v4l3 2M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>'
+} -%}
+<svg class="icon" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ paths.get(name, paths['tag'])|safe }}</svg>
+{%- endmacro %}
+
+{% macro cat_icon(name) -%}
+{{ icon(category_icons.get(name, 'tag'), 28) }}
+{%- endmacro %}
+
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro product_card(p) %}
+<article class="card product">
+  <a class="product-img" href="{{ url_for('products.detail', product_id=p.id) }}" aria-label="{{ p.name }}">
+    {% set img = product_image(p) %}{% if img %}<img src="{{ img }}" alt="" loading="lazy">{% else %}{{ cat_icon(p.category) }}{% endif %}
+  </a>
+  <div class="product-body">
+    <p class="cat-label">{{ p.category }}</p>
+    <h3><a href="{{ url_for('products.detail', product_id=p.id) }}">{{ p.name }}</a></h3>
+    <p class="muted">Sold by <a href="{{ url_for('main.seller_info', seller_id=p.seller_id) }}">{{ p.business_name }}</a></p>
+    <p class="price">₹{{ '{:,.2f}'.format(p.price) }}</p>
+  </div>
+</article>
+{% endmacro %}
+
+{% macro status_badge(status) %}
+  {% set labels = {'approved': 'Approved', 'pending': 'Pending', 'under_review': 'Under review',
+                   'rejected': 'Rejected', 'corrections_requested': 'Corrections requested',
+                   'suspended': 'Suspended', 'active': 'Active', 'inactive': 'Inactive',
+                   'processing': 'Processing', 'review_required': 'Review required',
+                   'placed': 'Placed', 'confirmed': 'Confirmed', 'packing': 'Packing',
+                   'packing_completed': 'Packing completed', 'ready_for_delivery': 'Ready for delivery',
+                   'delivered': 'Delivered', 'mismatch_reported': 'Mismatch reported', 'cancelled': 'Cancelled',
+                   'submitted': 'Submitted', 'resolved': 'Resolved', 'dismissed': 'Dismissed',
+                   'matched': 'Matched', 'mismatch_detected': 'Mismatch detected', 'expired_document': 'Expired document',
+                   'incomplete_documents': 'Incomplete documents', 'processing_failed': 'Processing failed',
+                   'match': 'Match', 'mismatch': 'Mismatch', 'missing': 'Missing', 'unreadable': 'Unreadable',
+                   'expired': 'Expired', 'low': 'Low concern', 'needs_review': 'Needs review', 'high': 'High concern',
+                   'not_provided': 'No GSTIN given', 'invalid_gstin': 'Invalid GSTIN', 'identity_mismatch': 'Identity mismatch',
+                   'gstin_in_use': 'GSTIN used by another seller', 'registration_inactive': 'GST registration not active',
+                   'verification_pending': 'Official check pending', 'authority_needed': 'Authority to be confirmed',
+                   'pass': 'Pass', 'fail': 'Fail', 'warn': 'Warning', 'info': 'Note', 'similar': 'Similar',
+                   'critical': 'Serious', 'warning': 'Warning'} %}
+  <span class="badge badge-{{ status }}">{{ labels.get(status, status) }}</span>
+{% endmacro %}
+
+{% macro field(name, label, errors, values, type='text', placeholder='', autocomplete='', hint='', required=True) %}
+<div class="field {% if errors.get(name) %}has-error{% endif %}">
+  <label for="f-{{ name }}">{{ label }}</label>
+  <input id="f-{{ name }}" name="{{ name }}" type="{{ type }}" placeholder="{{ placeholder }}"
+         {% if type != 'password' %}value="{{ values.get(name, '') }}"{% endif %}
+         {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
+         {% if required %}required{% endif %}
+         {% if errors.get(name) %}aria-invalid="true" aria-describedby="e-{{ name }}"{% endif %}>
+  {% if hint and not errors.get(name) %}<small class="hint">{{ hint }}</small>{% endif %}
+  {% if errors.get(name) %}<small class="error" id="e-{{ name }}">{{ errors[name] }}</small>{% endif %}
+</div>
+{% endmacro %}

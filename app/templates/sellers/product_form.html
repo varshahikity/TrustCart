@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, field %}
+{% block title %}{{ 'Edit' if product else 'Add' }} product{% endblock %}
+{% block content %}
+<section class="section tight"><div class="wrap narrow">
+  <h1 class="h1-sm">{{ 'Edit product' if product else 'Add a product' }}</h1>
+  <form method="post" enctype="multipart/form-data" class="card form-card" novalidate>
+    {{ csrf() }}
+    {{ field('name', 'Product name', errors, values) }}
+    <div class="field {% if errors.description %}has-error{% endif %}"><label for="f-description">Description</label>
+      <textarea id="f-description" name="description" rows="4">{{ values.get('description', '') or '' }}</textarea>{% if errors.description %}<small class="error">{{ errors.description }}</small>{% endif %}</div>
+    <div class="field {% if errors.category %}has-error{% endif %}"><label for="f-category">Category</label>
+      <select id="f-category" name="category" required><option value="">Select a category</option>{% for c in cats %}<option {% if values.get('category') == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+      {% if errors.category %}<small class="error">{{ errors.category }}</small>{% endif %}</div>
+    <div class="two">{{ field('price', 'Price (INR)', errors, values, type='number') }}{{ field('stock', 'Stock quantity', errors, values, type='number') }}</div>
+    <div class="field {% if errors.image %}has-error{% endif %}"><label for="f-image">Product image (PNG or JPG, optional)</label><input id="f-image" name="image" type="file" accept=".png,.jpg,.jpeg">
+      {% if errors.image %}<small class="error">{{ errors.image }}</small>{% endif %}</div>
+    <button class="btn btn-primary btn-block" type="submit">{{ 'Save changes' if product else 'Add product' }}</button>
+    <a class="btn btn-ghost btn-block" href="{{ url_for('sellers.products') }}">Cancel</a>
+  </form>
+</div></section>
+{% endblock %}
