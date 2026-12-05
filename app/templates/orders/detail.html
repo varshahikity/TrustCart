@@ -5,22 +5,22 @@
 {% block content %}
 <section class="section tight"><div class="wrap">
   <h1 class="h1-sm">Order {{ o.public_id }} {{ status_badge(o.status) }}</h1>
-  <p class="muted">Placed {{ o.created_at[:16] }} · Sold by <a href="{{ url_for('main.seller_info', seller_id=o.sid) }}">{{ o.business_name }}</a> · Cash on delivery (demo)</p>
+  <p class="muted">Placed {{ o.created_at[:16] }} &middot; Sold by <a href="{{ url_for('main.seller_info', seller_id=o.sid) }}">{{ o.business_name }}</a> &middot; Cash on delivery (demo)</p>
   <div class="two-col-admin">
     <div class="card"><h2>Items</h2><div class="table-wrap"><table><thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Subtotal</th></tr></thead><tbody>
       {% for i in items %}<tr><td>{{ i.product_name }}</td><td>{{ i.quantity }}</td><td>{{ i.unit_price|inr }}</td><td>{{ i.subtotal|inr }}</td></tr>{% endfor %}
       <tr><td colspan="3"><strong>Total</strong></td><td><strong>{{ o.total_amount|inr }}</strong></td></tr></tbody></table></div>
-      <h2 style="margin-top:1rem">Delivery</h2><p style="margin:0 1.3rem 1.2rem">{{ o.delivery_name }}, {{ o.delivery_phone }}<br>{{ o.delivery_address }}</p></div>
+      <h2 style="margin-top:1rem">Delivery</h2><p style="margin:0 1.35rem 1.25rem">{{ o.delivery_name }}, {{ o.delivery_phone }}<br>{{ o.delivery_address }}</p></div>
     <div class="card"><h2>Tracking</h2>
-      <ol class="timeline">{% for h in history %}<li><strong>{{ labels[h.to_status] }}</strong><span class="muted">{{ h.created_at[:16] }}{% if h.note %} · {{ h.note }}{% endif %}</span></li>{% endfor %}</ol>
-      <div class="actions" style="margin:0 1.3rem 1.3rem">
+      <ol class="timeline">{% for h in history %}<li><strong>{{ labels[h.to_status] }}</strong><span class="muted">{{ h.created_at[:16] }}{% if h.note %} &middot; {{ h.note }}{% endif %}</span></li>{% endfor %}</ol>
+      <div class="actions" style="margin:0 1.35rem 1.35rem">
         {% if can_report or o.status == 'delivered' or o.status in ('packing_completed','ready_for_delivery') %}
-          <a class="btn btn-primary" href="{{ url_for('verification.scanner') }}">{{ icon('qr', 18) }} Verify package</a>{% endif %}
-        {% if can_report %}<a class="btn btn-ghost" href="{{ url_for('verification.report_new', public_id=o.public_id) }}">Report a mismatch</a>{% endif %}
+          <a class="btn btn-amber" href="{{ url_for('verification.scanner') }}">{{ icon('qr', 18) }} Verify package</a>{% endif %}
+        {% if can_report %}<a class="btn btn-outline-blue" href="{{ url_for('verification.report_new', public_id=o.public_id) }}">Report a mismatch</a>{% endif %}
         {% if can_cancel %}<form method="post" action="{{ url_for('orders.order_cancel', public_id=o.public_id) }}" data-confirm="Cancel this order?">{{ csrf() }}<button class="btn btn-danger" type="submit">Cancel order</button></form>{% endif %}
       </div></div>
   </div>
   {% if reports %}<div class="card" style="margin-top:1.5rem"><h2>Your reports for this order</h2><ul class="plain-list">
-    {% for r in reports %}<li><a href="{{ url_for('verification.report_detail', report_id=r.id) }}">MR-{{ '%05d'|format(r.id) }}</a> · {{ status_badge(r.status) }}</li>{% endfor %}</ul></div>{% endif %}
+    {% for r in reports %}<li><a href="{{ url_for('verification.report_detail', report_id=r.id) }}">MR-{{ '%05d'|format(r.id) }}</a> &middot; {{ status_badge(r.status) }}</li>{% endfor %}</ul></div>{% endif %}
 </div></section>
 {% endblock %}

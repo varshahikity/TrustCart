@@ -4,10 +4,26 @@
 <h1 class="h1-sm">Audit log</h1>
 <div class="card">
   {% if rows %}
-  <div class="table-wrap"><table>
-    <thead><tr><th>When</th><th>Administrator</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
-    <tbody>{% for r in rows %}<tr><td>{{ r.created_at[:16] }}</td><td>{{ r.name }}</td><td>{{ r.action.replace('_', ' ') }}</td><td>{{ r.target_type }} #{{ r.target_id }}</td><td class="muted">{{ r.metadata or '' }}</td></tr>{% endfor %}</tbody>
-  </table></div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>When</th>
+          <th>Administrator</th>
+          <th>Action</th>
+          <th>Target</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>{% for r in rows %}<tr>
+          <td>{{ r.created_at[:16] }}</td>
+          <td>{{ r.name }}</td>
+          <td>{{ r.action.replace('_', ' ') }}</td>
+          <td>{{ r.target_type }} #{{ r.target_id }}</td>
+          <td class="muted">{{ r.metadata or '' }}</td>
+        </tr>{% endfor %}</tbody>
+    </table>
+  </div>
   {% else %}<p class="muted">No administrator actions have been recorded yet.</p>{% endif %}
 </div>
 {% endblock %}

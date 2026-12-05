@@ -12,7 +12,7 @@
 </form>
 <div class="card">{% if rows %}<div class="table-wrap"><table>
   <thead><tr><th>Product</th><th>Seller</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th></th></tr></thead>
-  <tbody>{% for p in rows %}<tr><td>{{ p.name }}</td><td>{{ p.business_name }} {{ status_badge(p.verification_status) }}</td><td>{{ p.category }}</td><td>{{ p.price|inr }}</td><td>{{ p.stock }}</td><td>{{ status_badge(p.status) }}</td>
-    <td><form method="post" action="{{ url_for('admin.product_toggle', product_id=p.id) }}" data-confirm="Change this product's listing status?">{{ csrf() }}<button class="btn btn-ghost btn-sm" type="submit">{{ 'Disable' if p.status == 'active' else 'Reactivate' }}</button></form></td></tr>{% endfor %}</tbody></table></div>
+  <tbody>{% for p in rows %}<tr><td><strong>{{ p.name }}</strong></td><td>{{ p.business_name }} {{ status_badge(p.verification_status) }}</td><td>{{ p.category }}</td><td>{{ p.price|inr }}</td><td>{{ p.stock }}</td><td>{{ status_badge(p.status) }}</td>
+    <td><form method="post" action="{{ url_for('admin.product_toggle', product_id=p.id) }}" data-confirm="Change this product's listing status?">{{ csrf() }}<button class="btn btn-outline-blue btn-sm" type="submit">{{ 'Disable' if p.status == 'active' else 'Reactivate' }}</button></form></td></tr>{% endfor %}</tbody></table></div>
   {% else %}<p class="muted">No products match.</p>{% endif %}</div>
 {% endblock %}

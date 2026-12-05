@@ -14,10 +14,11 @@
     <div class="field {% if errors.description %}has-error{% endif %}"><label for="description">Describe the problem</label>
       <textarea id="description" name="description" rows="5" required>{{ values.get('description', '') }}</textarea>
       {% if errors.description %}<small class="error">{{ errors.description }}</small>{% endif %}</div>
-    <div class="field {% if errors.evidence %}has-error{% endif %}"><label for="evidence">Photos (optional, up to {{ max_files }}, JPG or PNG)</label>
+    <div class="upload-dropzone {% if errors.evidence %}has-error{% endif %}"><label for="evidence">Photos (optional, up to {{ max_files }}, JPG or PNG)</label>
       <input id="evidence" name="evidence" type="file" accept=".jpg,.jpeg,.png" multiple>
+      <small class="hint" data-file-name>Optional evidence photos help the administrator review faster.</small>
       {% if errors.evidence %}<small class="error">{{ errors.evidence }}</small>{% endif %}</div>
-    <button class="btn btn-primary btn-block" type="submit">Submit report</button>
+    <button class="btn btn-amber btn-block" style="margin-top:1.1rem" type="submit">Submit report</button>
   </form>
 </div></section>
 {% endblock %}

@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% from "partials/macros.html" import csrf, field %}
+{% from "partials/macros.html" import csrf, field, icon %}
 {% block title %}Create a customer account{% endblock %}
 {% block content %}
 <section class="auth-wrap">
-  <div class="auth-card card">
-    <span class="pill">Customer account</span>
+  <div class="auth-card card" data-reveal>
+    <span class="pill">{{ icon('user', 15) }} Customer account</span>
     <h1 class="h1-sm">Create your account</h1>
     <p class="muted">Shop from approved sellers and verify your orders.</p>
     <form method="post" novalidate>
@@ -16,7 +16,7 @@
         {{ field('password', 'Password', errors, values, type='password', autocomplete='new-password', hint='At least 8 characters, with a letter and a number.') }}
         {{ field('confirm_password', 'Confirm password', errors, values, type='password', autocomplete='new-password') }}
       </div>
-      <button class="btn btn-primary btn-block" type="submit">Create account</button>
+      <button class="btn btn-amber btn-block" type="submit">Create account</button>
     </form>
     <p class="auth-alt">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a>. Want to sell? <a href="{{ url_for('sellers.register') }}">Register as a seller</a>.</p>
   </div>

@@ -4,11 +4,11 @@
 {% block admin_content %}
 <p class="crumbs-inline"><a href="{{ url_for('admin.orders') }}">Orders</a> / {{ o.public_id }}</p>
 <h1 class="h1-sm">Order {{ o.public_id }} {{ status_badge(o.status) }}</h1>
-<p class="muted">{{ o.customer }} ({{ o.customer_email }}) · seller {{ o.business_name }} · placed {{ o.created_at[:16] }}</p>
+<p class="muted">{{ o.customer }} ({{ o.customer_email }}) &middot; seller {{ o.business_name }} &middot; placed {{ o.created_at[:16] }}</p>
 <div class="two-col-admin">
   <div class="card"><h2>Items</h2><div class="table-wrap"><table><thead><tr><th>Product</th><th>Qty</th><th>Packed</th><th>Subtotal</th></tr></thead><tbody>
     {% for i in items %}<tr><td>{{ i.product_name }}</td><td>{{ i.quantity }}</td><td>{{ 'Yes' if i.packed else '—' }}</td><td>{{ i.subtotal|inr }}</td></tr>{% endfor %}</tbody></table></div>
-    <h2>Status history</h2><ol class="timeline">{% for h in history %}<li><strong>{{ labels[h.to_status] }}</strong><span class="muted">{{ h.created_at[:16] }}{% if h.name %} · {{ h.name }}{% endif %}{% if h.note %} · {{ h.note }}{% endif %}</span></li>{% endfor %}</ol></div>
+    <h2>Status history</h2><ol class="timeline">{% for h in history %}<li><strong>{{ labels[h.to_status] }}</strong><span class="muted">{{ h.created_at[:16] }}{% if h.name %} &middot; {{ h.name }}{% endif %}{% if h.note %} &middot; {{ h.note }}{% endif %}</span></li>{% endfor %}</ol></div>
   <div class="card"><h2>QR verification</h2>
     {% if token %}<dl class="facts"><dt>QR status</dt><dd>{% if token.active %}Active{% else %}Revoked: {{ token.revoked_reason }}{% endif %}</dd><dt>Created</dt><dd>{{ token.created_at[:16] }}</dd>
       <dt>Times verified</dt><dd>{{ token.verify_count }}</dd><dt>Last verified</dt><dd>{{ (token.last_verified_at or '—')[:16] }}</dd></dl>
@@ -19,5 +19,5 @@
     {% if events %}<div class="table-wrap"><table><thead><tr><th>When</th><th>Event</th><th>By</th><th>Detail</th></tr></thead><tbody>{% for e in events %}<tr><td>{{ e.created_at[:16] }}</td><td>{{ e.event_type.replace('_',' ') }}</td><td>{{ e.name or '—' }}</td><td>{{ e.detail or '' }}</td></tr>{% endfor %}</tbody></table></div>
     {% else %}<p class="muted">No events yet.</p>{% endif %}</div>
 </div>
-{% if reports %}<div class="card" style="margin-top:1.5rem"><h2>Mismatch reports</h2><ul class="plain-list">{% for r in reports %}<li><a href="{{ url_for('admin.report_detail', report_id=r.id) }}">MR-{{ '%05d'|format(r.id) }}</a> · {{ rcat[r.category] }} · {{ status_badge(r.status) }}</li>{% endfor %}</ul></div>{% endif %}
+{% if reports %}<div class="card" style="margin-top:1.5rem"><h2>Mismatch reports</h2><ul class="plain-list">{% for r in reports %}<li><a href="{{ url_for('admin.report_detail', report_id=r.id) }}">MR-{{ '%05d'|format(r.id) }}</a> &middot; {{ rcat[r.category] }} &middot; {{ status_badge(r.status) }}</li>{% endfor %}</ul></div>{% endif %}
 {% endblock %}

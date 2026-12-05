@@ -1,9 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Page not found{% endblock %}
 {% block content %}
-<section class="section"><div class="wrap narrow">
-  <h1>Page not found</h1>
-  <p>The page you asked for does not exist or is not available to you.</p>
-  <a class="btn btn-primary" href="{{ url_for('main.home') }}">Back to home</a>
+<section class="section"><div class="wrap">
+  <div class="card error-card" data-reveal>
+    <span class="error-code">404 &middot; Not found</span>
+    <h1 class="h1-sm">Page not found</h1>
+    <p>The page you asked for does not exist or is not available to you.</p>
+    <div class="actions center-actions">
+      <a class="btn btn-amber" href="{{ url_for('main.home') }}">Back to home</a>
+      <a class="btn btn-outline-blue" href="{{ url_for('products.catalogue') }}">Browse products</a>
+    </div>
+  </div>
 </div></section>
 {% endblock %}

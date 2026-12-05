@@ -13,9 +13,10 @@
       <select id="f-category" name="category" required><option value="">Select a category</option>{% for c in cats %}<option {% if values.get('category') == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
       {% if errors.category %}<small class="error">{{ errors.category }}</small>{% endif %}</div>
     <div class="two">{{ field('price', 'Price (INR)', errors, values, type='number') }}{{ field('stock', 'Stock quantity', errors, values, type='number') }}</div>
-    <div class="field {% if errors.image %}has-error{% endif %}"><label for="f-image">Product image (PNG or JPG, optional)</label><input id="f-image" name="image" type="file" accept=".png,.jpg,.jpeg">
+    <div class="upload-dropzone {% if errors.image %}has-error{% endif %}"><label for="f-image">Product image (PNG or JPG, optional)</label><input id="f-image" name="image" type="file" accept=".png,.jpg,.jpeg">
+      <small class="hint" data-file-name>Optional PNG or JPG product photo.</small>
       {% if errors.image %}<small class="error">{{ errors.image }}</small>{% endif %}</div>
-    <button class="btn btn-primary btn-block" type="submit">{{ 'Save changes' if product else 'Add product' }}</button>
+    <button class="btn btn-amber btn-block" style="margin-top:1.1rem" type="submit">{{ 'Save changes' if product else 'Add product' }}</button>
     <a class="btn btn-ghost btn-block" href="{{ url_for('sellers.products') }}">Cancel</a>
   </form>
 </div></section>

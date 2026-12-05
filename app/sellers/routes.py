@@ -139,6 +139,7 @@ def register():
             db.commit()
             session.clear()
             session["user_id"] = uid
+            session["role"] = "seller"
             start_verification(current_app._get_current_object(), pid, "submission", uid)
             flash("Application submitted. Your documents are being checked.", "success")
             return redirect(url_for("sellers.dashboard"))

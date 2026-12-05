@@ -47,17 +47,26 @@ def audit(action, target_type, target_id, meta=None):
 def login():
     if g.user and g.user["role"] == "admin":
         return redirect(url_for("admin.dashboard"))
+    username_val = ""
     if request.method == "POST":
-        email = request.form.get("email", "").strip().lower()
-        row = get_db().execute("SELECT * FROM users WHERE email=? AND role='admin'", (email,)).fetchone()
-        if row is None or row["status"] != "active" or not check_password_hash(
-                row["password_hash"], request.form.get("password", "")):
+        raw_identifier = (request.form.get("username") or request.form.get("email") or "").strip()
+        username_val = raw_identifier
+        identifier = raw_identifier.lower()
+        password = request.form.get("password", "")
+        db = get_db()
+        row = db.execute("SELECT * FROM users WHERE email=? AND role='admin'", (identifier,)).fetchone()
+        if row is None and identifier and "@" not in identifier:
+            matches = db.execute("SELECT * FROM users WHERE LOWER(name)=? AND role='admin'", (identifier,)).fetchall()
+            if len(matches) == 1:
+                row = matches[0]
+        if row is None or row["status"] != "active" or not check_password_hash(row["password_hash"], password):
             flash("Incorrect email or password.", "error")
         else:
             session.clear()
             session["user_id"] = row["id"]
+            session["role"] = "admin"
             return redirect(url_for("admin.dashboard"))
-    return render_template("admin/login.html")
+    return render_template("admin/login.html", username=username_val)
 
 
 # ---------------------------------------------------------------- dashboard

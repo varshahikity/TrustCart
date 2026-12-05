@@ -10,13 +10,13 @@
     <dt>Description</dt><dd>{{ r.description }}</dd>{% if r.scan_detail %}<dt>Scanner saw</dt><dd>{{ r.scan_detail }}</dd>{% endif %}</dl>
     {% if r.evidence_path %}<h2>Photo</h2><div class="evidence"><a href="{{ url_for('verification.issue_evidence', issue_id=r.id) }}" target="_blank" rel="noopener"><img src="{{ url_for('verification.issue_evidence', issue_id=r.id) }}" alt="Customer photo"></a></div>{% endif %}</div>
   <div class="card"><h2>Investigation</h2>
-    <p class="muted" style="margin-inline:1.3rem">A report is not proof of wrongdoing. Record what you found before closing it.</p>
+    <p class="muted" style="margin-inline:1.35rem">A report is not proof of wrongdoing. Record what you found before closing it.</p>
     <form method="post" action="{{ url_for('admin.qr_issue_update', issue_id=r.id) }}">{{ csrf() }}
       <div class="field"><label for="resolution_notes">Finding / resolution (shown to the customer)</label><textarea id="resolution_notes" name="resolution_notes" rows="4">{{ r.resolution_notes or '' }}</textarea></div>
       <div class="actions">
-        {% if r.status == 'submitted' %}<button class="btn btn-ghost" name="status" value="under_review">Start review</button>{% endif %}
-        {% if r.status in ('submitted', 'under_review') %}<button class="btn btn-primary" name="status" value="resolved" data-confirm="Mark this report as resolved?">Resolve</button>
+        {% if r.status == 'submitted' %}<button class="btn btn-outline-blue" name="status" value="under_review">Start review</button>{% endif %}
+        {% if r.status in ('submitted', 'under_review') %}<button class="btn btn-amber" name="status" value="resolved" data-confirm="Mark this report as resolved?">Resolve</button>
           <button class="btn btn-danger" name="status" value="dismissed" data-confirm="Dismiss this report?">Dismiss</button>{% endif %}</div></form>
-    {% if r.status in ('resolved', 'dismissed') %}<p class="muted" style="margin-inline:1.3rem">This report is closed.</p>{% endif %}</div>
+    {% if r.status in ('resolved', 'dismissed') %}<p class="muted" style="margin-inline:1.35rem">This report is closed.</p>{% endif %}</div>
 </div>
 {% endblock %}

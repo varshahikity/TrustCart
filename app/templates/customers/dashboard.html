@@ -3,25 +3,26 @@
 {% block title %}My account{% endblock %}
 {% block content %}
 <section class="section tight"><div class="wrap">
+  <span class="pill">{{ icon('user', 15) }} Customer account</span>
   <h1 class="h1-sm">Welcome, {{ g.user.name.split()[0] }}</h1>
   <p class="muted">Your customer dashboard</p>
   <div class="grid-4 stats-row">
-    <div class="card stat"><span class="stat-label">All orders</span><div class="stat-num">{{ total }}</div></div>
-    <div class="card stat"><span class="stat-label">In progress</span><div class="stat-num">{{ (counts.get('placed',0) + counts.get('confirmed',0) + counts.get('packing',0) + counts.get('packing_completed',0) + counts.get('ready_for_delivery',0)) }}</div></div>
-    <a class="card stat link-card" href="{{ url_for('verification.scanner') }}"><span class="stat-label">Package arrived?</span><div class="stat-big">{{ icon('qr', 20) }} Verify Order</div></a>
-    <a class="card stat link-card" href="{{ url_for('orders.cart') }}"><span class="stat-label">Cart</span><div class="stat-big">{{ icon('cart', 20) }} {{ cart_n }} item{{ '' if cart_n == 1 else 's' }}</div></a>
+    <div class="card stat" data-reveal><span class="stat-label">All orders</span><div class="stat-num">{{ total }}</div></div>
+    <div class="card stat" data-reveal><span class="stat-label">In progress</span><div class="stat-num">{{ (counts.get('placed',0) + counts.get('confirmed',0) + counts.get('packing',0) + counts.get('packing_completed',0) + counts.get('ready_for_delivery',0)) }}</div></div>
+    <a class="card stat link-card" data-reveal href="{{ url_for('verification.scanner') }}"><span class="stat-label">Package arrived?</span><div class="stat-big">{{ icon('qr', 20) }} Verify Order</div></a>
+    <a class="card stat link-card" data-reveal href="{{ url_for('orders.cart') }}"><span class="stat-label">Cart</span><div class="stat-big">{{ icon('cart', 20) }} {{ cart_n }} item{{ '' if cart_n == 1 else 's' }}</div></a>
   </div>
   <div class="two-col-admin" style="margin-top:1.5rem">
     <div class="card"><div class="section-head"><h2>Recent orders</h2><a href="{{ url_for('orders.orders') }}">All orders</a></div>
       {% if recent %}<div class="table-wrap"><table><thead><tr><th>Order</th><th>Seller</th><th>Total</th><th>Status</th></tr></thead><tbody>
-        {% for o in recent %}<tr><td><a href="{{ url_for('orders.order_detail', public_id=o.public_id) }}">{{ o.public_id }}</a></td><td>{{ o.business_name }}</td><td>{{ o.total_amount|inr }}</td><td>{{ status_badge(o.status) }}</td></tr>{% endfor %}
+        {% for o in recent %}<tr><td><a href="{{ url_for('orders.order_detail', public_id=o.public_id) }}"><strong>{{ o.public_id }}</strong></a></td><td>{{ o.business_name }}</td><td>{{ o.total_amount|inr }}</td><td>{{ status_badge(o.status) }}</td></tr>{% endfor %}
       </tbody></table></div>{% else %}<p class="muted">No orders yet. <a href="{{ url_for('products.catalogue') }}">Browse products</a>.</p>{% endif %}</div>
     <div class="card"><div class="section-head"><h2>Mismatch reports</h2><a href="{{ url_for('verification.reports') }}">My reports</a></div>
       {% if reports %}<div class="table-wrap"><table><thead><tr><th>Reference</th><th>Order</th><th>Status</th></tr></thead><tbody>
-        {% for r in reports %}<tr><td><a href="{{ url_for('verification.report_detail', report_id=r.id) }}">MR-{{ '%05d'|format(r.id) }}</a></td><td>{{ r.public_id }}</td><td>{{ status_badge(r.status) }}</td></tr>{% endfor %}
+        {% for r in reports %}<tr><td><a href="{{ url_for('verification.report_detail', report_id=r.id) }}"><strong>MR-{{ '%05d'|format(r.id) }}</strong></a></td><td>{{ r.public_id }}</td><td>{{ status_badge(r.status) }}</td></tr>{% endfor %}
       </tbody></table></div>{% else %}<p class="muted">No reports. If a package does not match its order, scan its QR code and report it.</p>{% endif %}</div>
   </div>
-  <div class="section-head" style="margin-top:2rem"><h2>Products you might like</h2><a href="{{ url_for('main.categories') }}">Categories</a></div>
+  <div class="section-head" style="margin-top:2.2rem"><h2>Products you might like</h2><a class="btn btn-outline-blue btn-sm" href="{{ url_for('main.categories') }}">Categories</a></div>
   <div class="grid">{% for p in featured %}{{ product_card(p) }}{% endfor %}</div>
 </div></section>
 {% endblock %}

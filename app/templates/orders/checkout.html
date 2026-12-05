@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/macros.html" import csrf, field %}
+{% from "partials/macros.html" import csrf, field, icon %}
 {% block title %}Checkout{% endblock %}
 {% block breadcrumbs %}<nav class="wrap crumbs" aria-label="Breadcrumb"><a href="{{ url_for('orders.cart') }}">Cart</a> / Checkout</nav>{% endblock %}
 {% block content %}
@@ -14,11 +14,11 @@
       <div class="field {% if errors.delivery_address %}has-error{% endif %}"><label for="f-delivery_address">Delivery address</label>
         <textarea id="f-delivery_address" name="delivery_address" rows="3" required>{{ values.get('delivery_address', '') }}</textarea>
         {% if errors.delivery_address %}<small class="error">{{ errors.delivery_address }}</small>{% endif %}</div>
-      <p class="muted"><strong>Payment:</strong> Cash on delivery (demo only). No card details are collected and no payment is processed.</p>
-      <button class="btn btn-primary btn-block" type="submit" data-once>Place order</button>
+      <p class="note-box note-blue"><strong>Payment:</strong> Cash on delivery (demo only). No card details are collected and no payment is processed.</p>
+      <button class="btn btn-amber btn-block" type="submit" data-once>Place order {{ icon('arrow-right', 16) }}</button>
     </form>
     <aside class="card summary"><h2>Your items</h2>
-      {% for l in lines %}<p class="sum-row"><span>{{ l.quantity }} × {{ l.name }}</span><span>{{ l.subtotal|inr }}</span></p>{% endfor %}
+      {% for l in lines %}<p class="sum-row"><span>{{ l.quantity }} &times; {{ l.name }}</span><span>{{ l.subtotal|inr }}</span></p>{% endfor %}
       <hr><p class="sum-row"><span>Total</span><strong>{{ total|inr }}</strong></p>
       {% if sellers > 1 %}<p class="muted">Items from {{ sellers }} sellers are placed as {{ sellers }} separate orders, one per seller, so each seller packs only their own items.</p>{% endif %}</aside>
   </div>

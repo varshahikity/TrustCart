@@ -306,24 +306,36 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   background: var(--white);
   border: 1px solid var(--border);
   border-radius: 24px;
-  padding: 3.3rem 1.4rem;
+  padding: 2.1rem 1.25rem 2.2rem;
   box-shadow: var(--shadow-lg);
 }
-.flow { list-style: none; display: flex; gap: .55rem; padding: 0; margin: 0; justify-content: space-between; }
+.hero-visual {
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--sky-line);
+  background: var(--surface-tint);
+  margin-bottom: .95rem;
+}
+.hero-visual img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.flow { list-style: none; display: flex; gap: .5rem; padding: 0; margin: 0; justify-content: space-between; }
 .flow li {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: .55rem;
+  gap: .4rem;
   text-align: center;
-  font-size: .74rem;
+  font-size: .72rem;
   font-weight: 700;
   color: var(--navy);
   background: var(--surface-tint);
   border: 1px solid var(--sky-line);
-  border-radius: 14px;
-  padding: 1.1rem .35rem;
+  border-radius: 12px;
+  padding: .75rem .3rem;
   position: relative;
   transition: transform .18s ease, border-color .18s ease;
 }

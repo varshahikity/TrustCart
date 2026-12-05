@@ -19,13 +19,12 @@
       <a href="{{ url_for('admin.audit_log') }}" {% if ep == 'admin.audit_log' %}aria-current="page"{% endif %}>{{ icon('log', 18) }} Audit log</a>
     </nav>
     <div class="side-foot">
-      <p class="muted">{{ g.user.name }}</p>
-      <a href="{{ url_for('main.home') }}">View site</a>
-      <form method="post" action="{{ url_for('auth.logout') }}">{{ csrf() }}<button class="btn btn-ghost btn-sm btn-block" type="submit">Log out</button></form>
+      <p>{{ g.user.name }}</p>
+      <a href="{{ url_for('main.home') }}">View site &rarr;</a>
+      <form method="post" action="{{ url_for('auth.logout') }}">{{ csrf() }}<button class="btn btn-amber btn-sm btn-block" type="submit">Log out</button></form>
     </div>
   </aside>
   <div class="admin-main">
-    {% include "partials/flash.html" %}
     {% block admin_content %}{% endblock %}
   </div>
 </div>

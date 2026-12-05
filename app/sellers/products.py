@@ -77,7 +77,7 @@ def product_edit(product_id):
 
 def _form(product):
     db, cats, errors = get_db(), _categories(), {}
-    values = request.form if request.method == "POST" else (product or {})
+    values = request.form if request.method == "POST" else (dict(product) if product else {})
     if request.method == "POST":
         name, desc, cat, price, stock = _validate(request.form, cats, errors)
         img = _image(errors)

@@ -6,7 +6,7 @@
 <form class="toolbar" method="get"><select name="status" aria-label="Status"><option value="">All statuses</option>{% for k, v in rst.items() %}<option value="{{ k }}" {% if k == status %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
   <button class="btn btn-primary btn-sm" type="submit">Filter</button></form>
 <div class="card">{% if rows %}<div class="table-wrap"><table><thead><tr><th>Report</th><th>Order</th><th>Customer</th><th>Seller</th><th>Category</th><th>Submitted</th><th>Status</th><th></th></tr></thead><tbody>
-  {% for r in rows %}<tr><td>MR-{{ '%05d'|format(r.id) }}</td><td>{{ r.public_id }}</td><td>{{ r.customer }}</td><td>{{ r.business_name }}</td><td>{{ rcat[r.category] }}</td><td>{{ r.created_at[:10] }}</td><td>{{ status_badge(r.status) }}</td>
-    <td><a class="btn btn-ghost btn-sm" href="{{ url_for('admin.report_detail', report_id=r.id) }}">Open</a></td></tr>{% endfor %}</tbody></table></div>
+  {% for r in rows %}<tr><td><strong>MR-{{ '%05d'|format(r.id) }}</strong></td><td>{{ r.public_id }}</td><td>{{ r.customer }}</td><td>{{ r.business_name }}</td><td>{{ rcat[r.category] }}</td><td>{{ r.created_at[:10] }}</td><td>{{ status_badge(r.status) }}</td>
+    <td><a class="btn btn-outline-blue btn-sm" href="{{ url_for('admin.report_detail', report_id=r.id) }}">Open</a></td></tr>{% endfor %}</tbody></table></div>
   {% else %}<p class="muted">No reports.</p>{% endif %}</div>
 {% endblock %}

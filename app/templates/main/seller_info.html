@@ -1,19 +1,27 @@
 {% extends "base.html" %}
-{% from "partials/macros.html" import product_card, status_badge %}
+{% from "partials/macros.html" import product_card, status_badge, icon %}
 {% block title %}{{ seller.business_name }}{% endblock %}
 {% block breadcrumbs %}<nav class="wrap crumbs" aria-label="Breadcrumb"><a href="{{ url_for('main.home') }}">Home</a> / <a href="{{ url_for('products.catalogue') }}">Products</a> / {{ seller.business_name }}</nav>{% endblock %}
 {% block content %}
-<section class="section">
+<section class="section tight">
   <div class="wrap">
-    <h1>{{ seller.business_name }}</h1>
-    <p>Verification status: {{ status_badge(seller.verification_status) }}</p>
-    <p class="muted">
-      {% if seller.verification_status == 'approved' %}
-        An administrator reviewed this seller's submitted documents{% if seller.reviewed_at %} on {{ seller.reviewed_at[:10] }}{% endif %}. Review is an aid, not a guarantee.
-      {% else %}
-        This seller is not approved, so no products are shown.
-      {% endif %}
-    </p>
+    <div class="card form-card" style="margin-bottom:1.8rem" data-reveal>
+      <div class="sp-head">
+        <div>
+          <span class="pill">{{ icon('store', 15) }} Seller profile</span>
+          <h1 class="h1-sm" style="margin-bottom:.35rem">{{ seller.business_name }}</h1>
+        </div>
+        <div>{{ status_badge(seller.verification_status) }}</div>
+      </div>
+      <p class="muted" style="margin-bottom:0">
+        {% if seller.verification_status == 'approved' %}
+          An administrator reviewed this seller's submitted documents{% if seller.reviewed_at %} on {{ seller.reviewed_at[:10] }}{% endif %}. Review is an aid, not a guarantee.
+        {% else %}
+          This seller is not approved, so no products are shown.
+        {% endif %}
+      </p>
+    </div>
+
     <h2>Products</h2>
     {% if products %}
       <div class="grid">{% for p in products %}{{ product_card(p) }}{% endfor %}</div>

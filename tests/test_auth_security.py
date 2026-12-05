@@ -107,3 +107,141 @@ def test_documents_are_private_and_path_traversal_blocked(client, app):
         get_db().execute("UPDATE seller_documents SET stored_path='../../../etc/passwd' WHERE id=?", (doc["id"],))
         get_db().commit()
     assert client.get(f"/admin/documents/{doc['id']}").status_code == 404
+
+
+def test_login_page_and_admin_page_structure(client):
+    r = client.get("/login")
+    assert r.status_code == 200
+    for text in (
+        b"Welcome to",
+        b"TrustCart",
+        b"Choose your account and sign in.",
+        b"Customer Login",
+        b"Seller Login",
+        b"Email Address",
+        b"Seller Email",
+        b"Forgot Password?",
+        b"New customer?",
+        b"New seller?",
+        b"Administrator Access",
+        b"Secure Admin Login",
+        b'href="/admin/login"',
+        b'name="login_role" value="customer"',
+        b'name="login_role" value="seller"',
+        b"data-toggle-password",
+    ):
+        assert text in r.data
+
+    ar = client.get("/admin/login")
+    assert ar.status_code == 200
+    for text in (b"Administrator Access", b"Admin Login", b"Admin Username", b"Secure Login", b"data-toggle-password"):
+        assert text in ar.data
+    assert b"Register" not in ar.data
+    assert client.get("/admin/register").status_code == 404
+
+
+def test_separate_customer_and_seller_card_logins(client, app):
+    # Customer login card -> Customer Dashboard
+    r = client.post("/login", data={
+        "login_role": "customer",
+        "email": "customer@demo.trustcart.local",
+        "password": "Demo@12345",
+    }, follow_redirects=True)
+    assert b"Your customer dashboard" in r.data
+    client.post("/logout")
+
+    # Seller login card -> Seller Dashboard
+    r = client.post("/login", data={
+        "login_role": "seller",
+        "email": "seller1@demo.trustcart.local",
+        "password": "Demo@12345",
+    }, follow_redirects=True)
+    assert b"Seller dashboard" in r.data
+    client.post("/logout")
+
+    # Cross-role login attempts are blocked
+    r = client.post("/login", data={
+        "login_role": "customer",
+        "email": "seller1@demo.trustcart.local",
+        "password": "Demo@12345",
+    })
+    assert r.status_code == 200 and b"Seller Login card" in r.data
+    assert client.get("/seller/").status_code == 302
+
+    r = client.post("/login", data={
+        "login_role": "seller",
+        "email": "customer@demo.trustcart.local",
+        "password": "Demo@12345",
+    })
+    assert r.status_code == 200 and b"Customer Login card" in r.data
+    assert client.get("/account/").status_code == 302
+
+    # Admin rejected on both public cards
+    for role in ("customer", "seller"):
+        r = client.post("/login", data={
+            "login_role": role,
+            "email": "admin@test.local",
+            "password": "Admin@12345",
+        })
+        assert b"Incorrect email or password" in r.data
+
+
+def test_admin_login_with_username_and_email(client):
+    r = client.post("/admin/login", data={"username": "Admin One", "password": "Admin@12345"}, follow_redirects=True)
+    assert b"Dashboard" in r.data
+    client.post("/logout")
+
+    r = client.post("/admin/login", data={"username": "admin@test.local", "password": "Admin@12345"}, follow_redirects=True)
+    assert b"Dashboard" in r.data
+    client.post("/logout")
+
+    r = client.post("/admin/login", data={"username": "Admin One", "password": "wrong"})
+    assert b"Incorrect email or password" in r.data
+
+
+def test_forgot_and_reset_password_flow(client):
+    # Wrong phone rejected
+    r = client.post("/forgot-password", data={
+        "role": "customer",
+        "email": "customer@demo.trustcart.local",
+        "phone": "1111111111",
+    })
+    assert b"could not verify" in r.data
+
+    # Admin cannot reset via public form even if role=admin is passed
+    r = client.post("/forgot-password", data={
+        "role": "admin",
+        "email": "admin@test.local",
+        "phone": "",
+    })
+    assert b"could not verify" in r.data
+
+    # Valid customer verification redirects to reset token page
+    r = client.post("/forgot-password", data={
+        "role": "customer",
+        "email": "customer@demo.trustcart.local",
+        "phone": "9000000003",
+    }, follow_redirects=False)
+    assert r.status_code == 302
+    reset_url = r.headers["Location"]
+    assert "/reset-password/" in reset_url
+
+    # Reset password
+    r = client.post(reset_url, data={
+        "password": "NewPass123",
+        "confirm_password": "NewPass123",
+    }, follow_redirects=True)
+    assert b"Your password has been updated" in r.data
+
+    # Token is single-use: reusing it fails
+    r = client.get(reset_url, follow_redirects=True)
+    assert b"no longer valid" in r.data
+
+    # Old password fails, new password succeeds
+    assert b"Incorrect email or password" in login(client, "customer@demo.trustcart.local", "Demo@12345").data
+    r = client.post("/login", data={
+        "login_role": "customer",
+        "email": "customer@demo.trustcart.local",
+        "password": "NewPass123",
+    }, follow_redirects=True)
+    assert b"Your customer dashboard" in r.data

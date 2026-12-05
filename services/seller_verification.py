@@ -77,8 +77,11 @@ def decide(report, approve_min=75.0, reject_max=60.0):
         if not reg or reg["status"] != "match":
             blockers.append("the registration number does not match exactly")
         owner = next((r for r in report["fields"] if r["document"] == "identity" and r["field"] == "owner_name"), None)
-        if owner is not None and owner["status"] == "mismatch":
-            blockers.append("the name on the identity document does not match the owner")
+        if owner is not None and owner["status"] != "match":
+            if owner["status"] == "review_required":
+                blockers.append("the name on the identity document needs administrator review")
+            elif owner["status"] == "mismatch":
+                blockers.append("the name on the identity document does not match the owner")
         if report["counts"]["expired"]:
             blockers.append("a document is expired")
         if any(r["required"] and r["status"] in ("missing", "unreadable") for r in report["fields"]):
@@ -190,6 +193,7 @@ def analyze(form, ocr_results, today=None, min_conf=0.80, duplicate_warnings=(),
               for k in ("match", "mismatch", "missing", "unreadable", "expired")}
     any_doc_failed = any(d["ocr_status"] != "done" for d in docs)
     req_missing = any(r["required"] and r["status"] == "missing" for r in results)
+    needs_field_review = any(r["status"] == "review_required" for r in results)
 
     if any_doc_failed:
         outcome = "processing_failed"
@@ -199,7 +203,7 @@ def analyze(form, ocr_results, today=None, min_conf=0.80, duplicate_warnings=(),
         outcome = "mismatch_detected"
     elif counts["expired"]:
         outcome = "expired_document"
-    elif warnings:
+    elif warnings or needs_field_review:
         outcome = "review_required"
     else:
         outcome = "matched"

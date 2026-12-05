@@ -196,6 +196,7 @@ def test_product_ownership_and_validation(app):
     s1 = app.test_client(); login(s1, "seller1@demo.trustcart.local")
     s2 = app.test_client(); login(s2, "seller2@demo.trustcart.local")
     mouse = qone(app, "SELECT id FROM products WHERE name='Wireless Mouse'")["id"]
+    assert s1.get(f"/seller/products/{mouse}/edit").status_code == 200
     assert s2.get(f"/seller/products/{mouse}/edit").status_code == 404
     assert s2.post(f"/seller/products/{mouse}/edit", data={"name": "Hacked", "category": "Fashion", "price": "1", "stock": "1"}).status_code == 404
     assert s2.post(f"/seller/products/{mouse}/toggle").status_code == 404

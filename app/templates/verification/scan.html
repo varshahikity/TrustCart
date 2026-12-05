@@ -4,43 +4,61 @@
 {% block breadcrumbs %}<nav class="wrap crumbs" aria-label="Breadcrumb"><a href="{{ url_for('main.home') }}">Home</a> / Verify Order</nav>{% endblock %}
 {% block content %}
 <section class="section tight"><div class="wrap">
-  <div class="center"><span class="pill">{{ icon('qr', 16) }} Package verification</span><h1 class="h1-sm">Verify your order</h1>
-    <p class="muted-lg">Scan the QR code on your package to compare it with the order recorded on {{ brand }}.</p></div>
+  <div class="center" data-reveal>
+    <span class="pill">{{ icon('qr', 16) }} Package verification</span>
+    <h1 class="h1-sm">Verify your order</h1>
+    <p class="muted-lg">Scan the QR code on your package to compare it with the order recorded on {{ brand }}.</p>
+  </div>
 
-  {% if not g.user %}<div class="note-box note-blue" style="max-width:720px;margin:1rem auto"><strong>Sign in to see your order.</strong>
+  {% if not g.user %}<div class="note-box note-blue" style="max-width:740px;margin:1.1rem auto"><strong>Sign in to see your order.</strong>
     <p>You can scan now, but order details are only shown to the customer who placed the order. <a href="{{ url_for('auth.login', next=url_for('verification.scanner')) }}">Log in</a></p></div>{% endif %}
 
   {% if scan_issue %}
-  <div class="result result-bad scan-issue" role="alert" style="max-width:960px;margin:1rem auto">
+  <div class="result result-bad scan-issue" role="alert" style="max-width:980px;margin:1.1rem auto">
     <h2>That scan didn't work</h2><p>{{ scan_issue.message }}</p>
-    <div class="actions"><a class="btn btn-primary" href="{{ url_for('verification.issue_new', issue=scan_issue.type, detail=scan_issue.detail) }}">Report this issue</a>
+    <div class="actions"><a class="btn btn-amber" href="{{ url_for('verification.issue_new', issue=scan_issue.type, detail=scan_issue.detail) }}">Report this issue</a>
       <span class="muted">Wrong, missing or misleading code? Tell us and an administrator will look into it.</span></div>
   </div>{% endif %}
 
   <div class="scan-grid">
-    <div class="card form-card" id="camera-card" data-autostart="{{ '0' if scan_issue else '1' }}"><h2>Scan with your camera</h2>
+    <div class="card form-card" id="camera-card" data-autostart="{{ '0' if scan_issue else '1' }}">
+      <h2>{{ icon('qr', 18) }} Scan with your camera</h2>
       <p class="muted">Allow camera access when your browser asks, then hold the QR code inside the frame.</p>
-      <div class="scanner" id="scanner" hidden><video id="video" playsinline muted></video><canvas id="canvas" hidden></canvas></div>
+      <div class="scanner" id="scanner" hidden>
+        <video id="video" playsinline muted></video>
+        <div class="scanner-corners" aria-hidden="true"></div>
+        <canvas id="canvas" hidden></canvas>
+      </div>
       <div class="field" id="camera-picker" hidden><label for="camera-select">Camera</label><select id="camera-select"></select></div>
       <p id="scan-status" class="muted" role="status" aria-live="polite">{{ 'Press Start camera to try again.' if scan_issue else 'Starting the camera…' }}</p>
       <div class="actions" style="margin:.4rem 0 0">
         <button class="btn btn-primary" type="button" id="start-scan">Start camera</button>
-        <button class="btn btn-ghost" type="button" id="stop-scan" hidden>Stop</button></div>
+        <button class="btn btn-ghost" type="button" id="stop-scan" hidden>Stop</button>
+      </div>
       <div id="camera-help" class="note-box note-blue" hidden style="margin-top:1rem"></div>
-      <form id="scan-form" method="post" action="{{ url_for('verification.lookup') }}">{{ csrf() }}<input type="hidden" name="payload" id="scan-payload"></form></div>
+      <form id="scan-form" method="post" action="{{ url_for('verification.lookup') }}">{{ csrf() }}<input type="hidden" name="payload" id="scan-payload"></form>
+    </div>
 
-    <div class="card form-card"><h2>Upload a QR photo</h2>
-      <p class="muted">No camera, or it will not read the code? Upload a photo or screenshot of the QR code (JPG or PNG).</p>
-      <form method="post" action="{{ url_for('verification.upload') }}" enctype="multipart/form-data">{{ csrf() }}
-        <div class="field"><label for="qr-image">QR photo</label><input id="qr-image" name="image" type="file" accept=".png,.jpg,.jpeg" required></div>
-        <button class="btn btn-primary" type="submit">Verify photo</button></form>
+    <div class="card form-card">
+      <h2>{{ icon('upload', 18) }} Upload a QR photo</h2>
+      <p class="muted">No camera, or it will not read the code? Drop or select a photo or screenshot of the QR code (JPG or PNG).</p>
+      <form method="post" action="{{ url_for('verification.upload') }}" enctype="multipart/form-data">
+        {{ csrf() }}
+        <div class="upload-dropzone">
+          <label for="qr-image">QR photo</label>
+          <input id="qr-image" name="image" type="file" accept=".png,.jpg,.jpeg" required>
+          <small class="hint" data-file-name>Drag &amp; drop a JPG or PNG image here, or click to browse.</small>
+        </div>
+        <button class="btn btn-amber btn-block" style="margin-top:1rem" type="submit">Verify photo</button>
+      </form>
       <hr>
       <h2>Something wrong with the code?</h2>
       <p class="muted">If the package has no QR code, the code is damaged, or it looks fake or misleading, report it.</p>
-      <a class="btn btn-ghost" href="{{ url_for('verification.issue_new') }}">Report a wrong or misleading QR code</a></div>
+      <a class="btn btn-outline-blue" href="{{ url_for('verification.issue_new') }}">Report a wrong or misleading QR code</a>
+    </div>
   </div>
 
-  <div class="note-box note-blue" style="max-width:960px;margin:1.5rem auto 0"><strong>What a verified result means</strong>
+  <div class="note-box note-blue" style="max-width:980px;margin:1.5rem auto 0"><strong>What a verified result means</strong>
     <p>A valid code shows the package is linked to a real order and an approved seller on {{ brand }}. It does not prove the product inside is genuine or that the package was not opened.</p></div>
 </div></section>
 <script src="{{ url_for('static', filename='js/jsQR.js') }}"></script>

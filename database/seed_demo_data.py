@@ -79,11 +79,15 @@ def seed(conn):
 
     for idx, name, desc, cat, price, stock in PRODUCTS:
         sid = profile_ids[idx]
-        if conn.execute("SELECT 1 FROM products WHERE seller_id=? AND name=?", (sid, name)).fetchone():
+        img = f"static:images/products/{slug(name)}.jpg"
+        existing = conn.execute("SELECT id, image_path FROM products WHERE seller_id=? AND name=?", (sid, name)).fetchone()
+        if existing:
+            if existing["image_path"] and existing["image_path"].endswith(".svg"):
+                conn.execute("UPDATE products SET image_path=? WHERE id=?", (img, existing["id"]))
             continue
         conn.execute("""INSERT INTO products (seller_id,name,description,category,price,stock,image_path)
                         VALUES (?,?,?,?,?,?,?)""",
-                     (sid, name, desc, cat, price, stock, f"static:images/products/{slug(name)}.svg"))
+                     (sid, name, desc, cat, price, stock, img))
         added["products"] += 1
     conn.commit()
     total = conn.execute("SELECT COUNT(*) FROM products").fetchone()[0]

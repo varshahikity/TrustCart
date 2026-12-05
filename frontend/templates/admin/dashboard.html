@@ -24,8 +24,12 @@
     ('Open reports', stats.open_reports, url_for('admin.reports', status='submitted')),
     ('QR problem reports', stats.qr_issues, url_for('admin.qr_issues')),
     ('Open QR problems', stats.open_qr_issues, url_for('admin.qr_issues', status='submitted')),
-    ('Customers', stats.customers, '#')] %}
-  <a class="card stat link-card" href="{{ link }}"><span class="stat-label">{{ label }}</span><div class="stat-num">{{ val }}</div></a>
+    ('Customers', stats.customers, None)] %}
+  {% if link %}
+    <a class="card stat link-card" href="{{ link }}"><span class="stat-label">{{ label }}</span><div class="stat-num">{{ val }}</div></a>
+  {% else %}
+    <div class="card stat"><span class="stat-label">{{ label }}</span><div class="stat-num">{{ val }}</div></div>
+  {% endif %}
   {% endfor %}
 </div>
 <div class="two-col-admin" style="margin-top:1.5rem">

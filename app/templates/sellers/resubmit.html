@@ -1,10 +1,13 @@
 {% extends "base.html" %}
-{% from "partials/macros.html" import csrf, field %}
+{% from "partials/macros.html" import csrf, field, icon %}
 {% block title %}Resubmit application{% endblock %}
 {% block content %}
 <section class="section tight">
-  <div class="wrap narrow"><h1 class="h1-sm">Update and resubmit</h1>
-    <div class="note-box note-blue"><strong>{{ 'Automatic check result' if profile.admin_decision == 'auto_reject' else 'Administrator feedback' }}</strong><p>{{ profile.decision_reason }}</p></div></div>
+  <div class="wrap narrow">
+    <span class="pill">{{ icon('upload', 15) }} Resubmission</span>
+    <h1 class="h1-sm">Update and resubmit</h1>
+    <div class="note-box note-blue"><strong>{{ 'Automatic check result' if profile.admin_decision == 'auto_reject' else 'Administrator feedback' }}</strong><p>{{ profile.decision_reason }}</p></div>
+  </div>
   <form class="wrap narrow" method="post" enctype="multipart/form-data" novalidate>
     {{ csrf() }}
     <div class="card form-card">
@@ -24,13 +27,13 @@
           {% if errors.seller_role %}<small class="error">{{ errors.seller_role }}</small>{% endif %}</div>
       </div>
       <h2>Replace documents</h2><p class="muted">Only upload the documents you want to replace. Files you skip stay on record. Earlier files are kept.</p>
-      {% for key, label, hint in slots %}<div class="upload {% if errors.get(key) %}has-error{% endif %}"><label for="f-{{ key }}">{{ label }}</label>
-        <input id="f-{{ key }}" name="{{ key }}" type="file" accept=".pdf,.jpg,.jpeg,.png"><small class="hint">{{ hint }}</small>
+      {% for key, label, hint in slots %}<div class="upload upload-dropzone {% if errors.get(key) %}has-error{% endif %}"><label for="f-{{ key }}">{{ label }}</label>
+        <input id="f-{{ key }}" name="{{ key }}" type="file" accept=".pdf,.jpg,.jpeg,.png"><small class="hint" data-file-name>{{ hint }}</small>
         {% if errors.get(key) %}<small class="error">{{ errors[key] }}</small>{% endif %}</div>{% endfor %}
-      {% for key, label, hint in extra_slots %}<div class="upload {% if errors.get(key) %}has-error{% endif %}"><label for="f-{{ key }}">{{ label }}{% if key in have %} <span class="muted">(one is on file)</span>{% endif %}</label>
-        <input id="f-{{ key }}" name="{{ key }}" type="file" accept=".pdf,.jpg,.jpeg,.png"><small class="hint">{{ hint }}</small>
+      {% for key, label, hint in extra_slots %}<div class="upload upload-dropzone {% if errors.get(key) %}has-error{% endif %}"><label for="f-{{ key }}">{{ label }}{% if key in have %} <span class="muted">(one is on file)</span>{% endif %}</label>
+        <input id="f-{{ key }}" name="{{ key }}" type="file" accept=".pdf,.jpg,.jpeg,.png"><small class="hint" data-file-name>{{ hint }}</small>
         {% if errors.get(key) %}<small class="error">{{ errors[key] }}</small>{% endif %}</div>{% endfor %}
-      <button class="btn btn-primary btn-block" type="submit">Resubmit for verification</button>
+      <button class="btn btn-amber btn-block" style="margin-top:1.1rem" type="submit">Resubmit for verification</button>
     </div>
   </form>
 </section>

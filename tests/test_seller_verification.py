@@ -354,3 +354,73 @@ def test_processing_failure_is_retryable_and_runs_never_overlap(client, app, mon
         get_db().execute("INSERT INTO verification_runs (seller_id,attempt,trigger) VALUES (?,9,'admin_rerun')", (p["id"],))
         get_db().commit()
         assert sv.start_verification(app, p["id"], "admin_rerun") is None
+
+
+# ------------------------------------------- OCR-tolerant owner name matching
+@pytest.mark.parametrize("entered,extracted,expected_status", [
+    ("Ananya Rao", "ANANYA RAO", "match"),
+    ("Ananya Rao", "Ananya  Rao", "match"),
+    ("Ananya Rao", "  Ananya   Rao  ", "match"),
+    ("Ananya Rao", "Ananya Rao", "match"),
+    ("Ananya Rao", "RAO ANANYA", "match"),
+    ("Ananya Rao", "Ms. Ananya, Rao.", "match"),
+    ("Ananya Rao", "Ananaya Rao", "match"),
+    ("Ananya Rao", "Ananya R0", "review_required"),
+    ("Ananya Rao", "Ananya R", "review_required"),
+    ("Ananya Rao", "Rahul Sharma", "mismatch"),
+])
+def test_owner_name_normalization_and_fuzzy_bands(entered, extracted, expected_status):
+    from services.document_fields import compare_values
+    status, _sim, _why = compare_values("owner_name", entered, extracted)
+    assert status == expected_status
+
+
+def test_ananya_rao_uppercase_ocr_matches_and_uncertain_sends_to_admin_review():
+    from services.ocr_service import OcrResult
+
+    def make_docs(id_name):
+        reg_rows = [
+            {"cells": [{"t": "Certificate of Business Registration", "x": 10, "conf": 0.99}], "y": 10},
+            {"cells": [{"t": "Business Name:", "x": 10, "conf": 0.99}, {"t": "Lakeview Textiles", "x": 160, "conf": 0.99}], "y": 30},
+            {"cells": [{"t": "Registration Number:", "x": 10, "conf": 0.99}, {"t": "DEMO-REG-2002", "x": 160, "conf": 0.99}], "y": 50},
+            {"cells": [{"t": "Address:", "x": 10, "conf": 0.99}, {"t": "48 Sample Lake View Lane, Mysuru, Karnataka 570001", "x": 160, "conf": 0.99}], "y": 70},
+        ]
+        id_rows = [
+            {"cells": [{"t": "Identity Card", "x": 10, "conf": 0.99}], "y": 10},
+            {"cells": [{"t": "Name:", "x": 10, "conf": 0.99}, {"t": id_name, "x": 160, "conf": 0.99}], "y": 30},
+            {"cells": [{"t": "ID Number:", "x": 10, "conf": 0.99}, {"t": "TEST-ID-2002", "x": 160, "conf": 0.99}], "y": 50},
+        ]
+        sup_rows = [
+            {"cells": [{"t": "Tax Registration Certificate", "x": 10, "conf": 0.99}], "y": 10},
+            {"cells": [{"t": "Business Name:", "x": 10, "conf": 0.99}, {"t": "Lakeview Textiles", "x": 160, "conf": 0.99}], "y": 30},
+        ]
+        return {
+            "business_registration": OcrResult("done", reg_rows, "Certificate of Business Registration", 0.99, "rapidocr", 1),
+            "identity": OcrResult("done", id_rows, f"Identity Card\nName: {id_name}", 0.99, "rapidocr", 1),
+            "supporting": OcrResult("done", sup_rows, "Tax Registration Certificate", 0.99, "rapidocr", 1),
+        }
+
+    form = {
+        "owner_name": "Ananya Rao",
+        "business_name": "Lakeview Textiles",
+        "registration_number": "DEMO-REG-2002",
+        "address": "48 Sample Lake View Lane, Mysuru, Karnataka 570001",
+        "business_type": "Partnership",
+    }
+
+    rep_upper = analyze(form, make_docs("ANANYA RAO"))
+    assert field(rep_upper, "identity", "owner_name")["status"] == "match"
+    assert rep_upper["outcome"] == "matched"
+    assert rep_upper["match_percent"] == 100.0
+    assert rep_upper["decision"]["action"] == "auto_approved"
+
+    rep_uncertain = analyze(form, make_docs("Ananya R0"))
+    assert field(rep_uncertain, "identity", "owner_name")["status"] == "review_required"
+    assert rep_uncertain["outcome"] == "review_required"
+    assert rep_uncertain["decision"]["action"] == "manual_review"
+    assert "administrator review" in rep_uncertain["decision"]["blockers"][0]
+
+    rep_diff = analyze(form, make_docs("Rahul Sharma"))
+    assert field(rep_diff, "identity", "owner_name")["status"] == "mismatch"
+    assert rep_diff["outcome"] == "mismatch_detected"
+    assert rep_diff["decision"]["action"] == "manual_review"

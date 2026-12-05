@@ -1,5 +1,6 @@
 """Turn OCR rows into named fields, and compare values. Deterministic rules only."""
 import re
+import unicodedata
 from datetime import date, datetime
 from difflib import SequenceMatcher
 
@@ -7,7 +8,7 @@ LABELS = {
     "business_name": r"(?:business|trade|firm|company|taxpayer|legal)\s*name",
     "registration_number": r"(?:registration|reg\.?|licen[cs]e|certificate)\s*(?:no|number|num|#)\.?",
     "address": r"(?:registered\s+|business\s+)?address|principal\s+place(?:\s+of\s+business)?",
-    "owner_name": r"(?:owner|holder|full)?\s*name",
+    "owner_name": r"(?:owner|card\s*holder|holder|full|applicant|seller|proprietor|partner|director)?\s*name",
     "id_number": r"id\s*(?:number|no|num)\.?",
     "business_type": r"business\s*type|type\s+of\s+(?:business|firm)",
     "issue_date": r"date\s*of\s*issue|issued\s*(?:on|date)?",
@@ -95,7 +96,7 @@ def parse_fields(rows, labels=None, order=None, wraps=None):
                 else:
                     last = None
                 continue
-        value = value.strip(" :|-")
+        value = re.sub(r"\s+", " ", value).strip(" :|-")
         if value and key not in fields:
             fields[key] = {"value": value, "confidence": round(conf, 3)}
         last, value_x, cont = key, vx, 0
@@ -153,8 +154,47 @@ def similarity(a, b):
     return round(SequenceMatcher(None, a, b).ratio(), 3)
 
 
+_HONORIFICS = {"mr", "mrs", "ms", "miss", "dr", "shri", "smt", "prof"}
+
+
+def normalize_name(s):
+    """Normalize a person or entity name: Unicode NFKC, lowercase, strip punctuation, collapse spaces."""
+    text = unicodedata.normalize("NFKC", s or "")
+    text = re.sub(r"[^a-z0-9\s]", " ", text.lower())
+    toks = text.split()
+    if len(toks) > 1 and toks[0] in _HONORIFICS:
+        toks = toks[1:]
+    return " ".join(toks)
+
+
+def compare_names(entered, extracted):
+    """Compare seller-entered name against OCR-extracted name with normalization and three-band fuzzy matching."""
+    if not extracted or not normalize_name(extracted):
+        return "missing", None, "This value was not found in the document."
+    ta = normalize_name(entered).split()
+    tb = normalize_name(extracted).split()
+    if not ta or not tb:
+        return "mismatch", 0.0, "Name could not be compared."
+    if ta == tb or sorted(ta) == sorted(tb):
+        exact_raw = (entered or "").strip() == (extracted or "").strip()
+        msg = "Values match." if exact_raw else "Values match (case, spacing, or formatting differences normalized)."
+        return "match", 1.0, msg
+
+    sim = name_similarity(entered, extracted)
+    # Single-letter initials (e.g. 'Ananya R' vs 'Ananya Rao') or uncertain OCR slips (e.g. 'Ananya R0')
+    # should be reviewed by an administrator rather than auto-matched.
+    has_initial_only = any(len(t) == 1 for t in ta) != any(len(t) == 1 for t in tb)
+    if sim >= 0.92 and not has_initial_only:
+        return "match", sim, "Values match (minor OCR differences ignored)."
+    if sim >= 0.75:
+        return "review_required", sim, "Name is similar to the document, but minor OCR differences need administrator review."
+    return "mismatch", sim, "Values are clearly different."
+
+
 def compare_values(kind, entered, extracted):
     """Return (status, similarity, explanation) for one field."""
+    if kind == "owner_name":
+        return compare_names(entered, extracted)
     if not extracted:
         return "missing", None, "This value was not found in the document."
     sim = similarity(entered, extracted)
@@ -173,16 +213,16 @@ def compare_values(kind, entered, extracted):
 
 
 def name_similarity(a, b):
-    """Person and business names: word order and initials do not matter ('KUMAR Rahul' = 'Rahul Kumar',
-    'R Kumar' is close to 'Rahul Kumar')."""
-    def toks(x):
-        return [t for t in re.sub(r"[^a-z0-9 ]", " ", (x or "").lower()).split() if t]
-    ta, tb = toks(a), toks(b)
+    """Person and business names: case-, spacing-, punctuation-, word-order-, and initial-tolerant."""
+    ta = normalize_name(a).split()
+    tb = normalize_name(b).split()
     if not ta or not tb:
         return 0.0
-    if sorted(ta) == sorted(tb):
+    if ta == tb or sorted(ta) == sorted(tb):
         return 1.0
-    ratio = SequenceMatcher(None, " ".join(sorted(ta)), " ".join(sorted(tb))).ratio()
+    ordered_ratio = SequenceMatcher(None, " ".join(ta), " ".join(tb)).ratio()
+    sorted_ratio = SequenceMatcher(None, " ".join(sorted(ta)), " ".join(sorted(tb))).ratio()
+    ratio = max(ordered_ratio, sorted_ratio)
     short, long_ = (ta, tb) if len(ta) <= len(tb) else (tb, ta)
     pool, hits = list(long_), 0
     for t in short:

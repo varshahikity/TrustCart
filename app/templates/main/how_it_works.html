@@ -1,26 +1,42 @@
 {% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
 {% block title %}How it works{% endblock %}
 {% block breadcrumbs %}<nav class="wrap crumbs" aria-label="Breadcrumb"><a href="{{ url_for('main.home') }}">Home</a> / How it works</nav>{% endblock %}
 {% block content %}
-<section class="section">
+<section class="section tight">
   <div class="wrap narrow">
-    <h1>How it works</h1>
-    <h2 id="for-customers">For customers</h2>
-    <ol class="plain-steps">
-      <li><a href="{{ url_for('auth.register') }}">Create a customer account</a> and browse products from approved sellers.</li>
-      <li>Place an order. This prototype uses Cash on Delivery only; no payment is processed.</li>
-      <li>When the package arrives, choose Verify Order and scan the QR code, or upload a photo of it.</li>
-      <li>Compare the recorded order with the package, then confirm receipt or report a mismatch with a description and photo.</li>
-    </ol>
-    <h2 id="for-sellers">For sellers</h2>
-    <ol class="plain-steps">
-      <li><a href="{{ url_for('sellers.register') }}">Register</a> with your business details and upload your documents.</li>
-      <li>An administrator reviews your documents and approves, rejects, or asks for corrections.</li>
-      <li>Once approved, add products and receive orders.</li>
-      <li>Mark an order as packing completed to generate its QR code, then print it and attach it to the package.</li>
-    </ol>
-    <h2>What verification does and does not do</h2>
-    <p>Document screening is a rule-based aid for administrators. It cannot prove a document is genuine, and the platform does not check any government database. A QR code links a package to its recorded order; it does not prove the product itself is authentic or that the package was untouched.</p>
+    <span class="pill">{{ icon('shield', 16) }} Trust workflow</span>
+    <h1 class="h1-sm">How it works</h1>
+    <p class="muted-lg">A step-by-step look at how {{ brand }} verifies sellers and links every packed parcel to its platform order.</p>
+
+    <div class="grid-2" style="margin-top:1.4rem">
+      <div class="card form-card" data-reveal>
+        <span class="ic">{{ icon('user') }}</span>
+        <h2 id="for-customers" style="margin-top:.9rem">For customers</h2>
+        <ol class="plain-steps">
+          <li><a href="{{ url_for('auth.register') }}">Create a customer account</a> and browse products from approved sellers.</li>
+          <li>Place an order. This prototype uses Cash on Delivery only; no payment is processed.</li>
+          <li>When the package arrives, choose Verify Order and scan the QR code, or upload a photo of it.</li>
+          <li>Compare the recorded order with the package, then confirm receipt or report a mismatch with a description and photo.</li>
+        </ol>
+      </div>
+
+      <div class="card form-card" data-reveal>
+        <span class="ic ic-amber">{{ icon('store') }}</span>
+        <h2 id="for-sellers" style="margin-top:.9rem">For sellers</h2>
+        <ol class="plain-steps">
+          <li><a href="{{ url_for('sellers.register') }}">Register</a> with your business details and upload your documents.</li>
+          <li>An administrator reviews your documents and approves, rejects, or asks for corrections.</li>
+          <li>Once approved, add products and receive orders.</li>
+          <li>Mark an order as packing completed to generate its QR code, then print it and attach it to the package.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="note-box note-blue" style="margin-top:1.5rem" data-reveal>
+      <strong>{{ icon('doc', 18) }} What verification does and does not do</strong>
+      <p>Document screening is a rule-based aid for administrators. It cannot prove a document is genuine, and the platform does not check any government database. A QR code links a package to its recorded order; it does not prove the product itself is authentic or that the package was untouched.</p>
+    </div>
   </div>
 </section>
 {% endblock %}

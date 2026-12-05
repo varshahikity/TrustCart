@@ -7,7 +7,7 @@
   <select name="status" aria-label="Status"><option value="">All statuses</option>{% for k, v in labels.items() %}<option value="{{ k }}" {% if k == status %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
   <button class="btn btn-primary btn-sm" type="submit">Filter</button></form>
 <div class="card">{% if rows %}<div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Seller</th><th>Total</th><th>Status</th><th>QR</th><th></th></tr></thead><tbody>
-  {% for o in rows %}<tr><td>{{ o.public_id }}</td><td>{{ o.customer }}</td><td>{{ o.business_name }}</td><td>{{ o.total_amount|inr }}</td><td>{{ status_badge(o.status) }}</td>
-    <td>{% if not o.has_qr %}—{% elif o.qr_active %}Active{% else %}Revoked{% endif %}</td><td><a class="btn btn-ghost btn-sm" href="{{ url_for('admin.order_detail', public_id=o.public_id) }}">Open</a></td></tr>{% endfor %}
+  {% for o in rows %}<tr><td><strong>{{ o.public_id }}</strong></td><td>{{ o.customer }}</td><td>{{ o.business_name }}</td><td>{{ o.total_amount|inr }}</td><td>{{ status_badge(o.status) }}</td>
+    <td>{% if not o.has_qr %}—{% elif o.qr_active %}Active{% else %}Revoked{% endif %}</td><td><a class="btn btn-outline-blue btn-sm" href="{{ url_for('admin.order_detail', public_id=o.public_id) }}">Open</a></td></tr>{% endfor %}
 </tbody></table></div>{% else %}<p class="muted">No orders match.</p>{% endif %}</div>
 {% endblock %}

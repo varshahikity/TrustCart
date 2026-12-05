@@ -1,14 +1,22 @@
 {% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
 {% block title %}About{% endblock %}
 {% block breadcrumbs %}<nav class="wrap crumbs" aria-label="Breadcrumb"><a href="{{ url_for('main.home') }}">Home</a> / About</nav>{% endblock %}
 {% block content %}
-<section class="section">
+<section class="section tight">
   <div class="wrap narrow">
-    <h1>About {{ brand }}</h1>
-    <p>Many online shops focus on listing and buying. They give little structure to checking who a seller is, or to checking that the package at your door matches the order on record.</p>
-    <p>{{ brand }} is an engineering mini-project that joins four steps into one workflow: seller document review, administrator approval, order-linked QR codes, and customer mismatch reporting.</p>
-    <h2>Technology</h2>
-    <p>Flask and SQLite on the server, OCR with rule-based checks for documents, and QR codes generated and read in the browser. It does not use a trained machine-learning model, a payment gateway, or any government API.</p>
+    <span class="pill">{{ icon('shield', 16) }} About the platform</span>
+    <h1 class="h1-sm">About {{ brand }}</h1>
+    <div class="card form-card" data-reveal>
+      <p>Many online shops focus on listing and buying. They give little structure to checking who a seller is, or to checking that the package at your door matches the order on record.</p>
+      <p>{{ brand }} is an engineering mini-project that joins four steps into one workflow: seller document review, administrator approval, order-linked QR codes, and customer mismatch reporting.</p>
+      <h2>Technology</h2>
+      <p style="margin-bottom:0">Flask and SQLite on the server, OCR with rule-based checks for documents, and QR codes generated and read in the browser. It does not use a trained machine-learning model, a payment gateway, or any government API.</p>
+    </div>
+    <div class="actions" style="margin-top:1.4rem">
+      <a class="btn btn-amber" href="{{ url_for('products.catalogue') }}">Explore Products</a>
+      <a class="btn btn-outline-blue" href="{{ url_for('main.how_it_works') }}">How It Works</a>
+    </div>
   </div>
 </section>
 {% endblock %}

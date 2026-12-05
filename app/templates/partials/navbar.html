@@ -1,27 +1,30 @@
 {% set ep = request.endpoint or '' %}
-<header class="site-header">
+<header class="site-header" id="site-header">
   <div class="wrap nav">
     {% include "partials/logo.html" %}
-    <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation menu">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <span>Menu</span>
+    </button>
     <nav id="nav-links" class="nav-links" aria-label="Main">
       <div class="nav-main">
         <a href="{{ url_for('main.home') }}" {% if ep == 'main.home' %}aria-current="page"{% endif %}>Home</a>
         <a href="{{ url_for('main.how_it_works') }}" {% if ep == 'main.how_it_works' %}aria-current="page"{% endif %}>How It Works</a>
         <a href="{{ url_for('products.catalogue') }}" {% if ep.startswith('products.') %}aria-current="page"{% endif %}>Products</a>
         <a href="{{ url_for('main.categories') }}" {% if ep == 'main.categories' %}aria-current="page"{% endif %}>Categories</a>
-        <a href="{{ url_for('verification.scanner') }}" {% if ep.startswith('verification.') and ep not in ('verification.reports','verification.report_detail') %}aria-current="page"{% endif %}>Verify Order</a>
+        <a href="{{ url_for('verification.scanner') }}" {% if ep.startswith('verification.') and ep not in ('verification.reports','verification.report_detail','verification.issue_detail') %}aria-current="page"{% endif %}>Verify Order</a>
         <a href="{{ url_for('main.about') }}" {% if ep == 'main.about' %}aria-current="page"{% endif %}>About</a>
       </div>
       <div class="nav-auth">
         {% if g.user %}
           {% set dash = {'customer': 'customers.dashboard', 'seller': 'sellers.dashboard', 'admin': 'admin.dashboard'}[g.user.role] %}
-          {% if g.user.role == 'customer' %}<a href="{{ url_for('orders.cart') }}">Cart</a>{% endif %}
+          {% if g.user.role == 'customer' %}<a class="nav-pill-link" href="{{ url_for('orders.cart') }}">Cart</a>{% endif %}
           <a href="{{ url_for('main.notifications') }}" class="bell" aria-label="Notifications{% if notif_count %}, {{ notif_count }} unread{% endif %}">Alerts{% if notif_count %} <span class="count">{{ notif_count }}</span>{% endif %}</a>
-          <a href="{{ url_for(dash) }}">Dashboard</a>
+          <a class="btn btn-outline-blue btn-sm" href="{{ url_for(dash) }}">Dashboard</a>
           <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-ghost btn-sm" type="submit">Log out</button></form>
         {% else %}
-          <a href="{{ url_for('auth.login') }}">Login</a>
-          <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">Register</a>
+          <a class="nav-login-link" href="{{ url_for('auth.login') }}">Login</a>
+          <a class="btn btn-amber btn-sm" href="{{ url_for('auth.register') }}">Register</a>
         {% endif %}
       </div>
     </nav>

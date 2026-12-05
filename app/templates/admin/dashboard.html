@@ -24,19 +24,23 @@
     ('Open reports', stats.open_reports, url_for('admin.reports', status='submitted')),
     ('QR problem reports', stats.qr_issues, url_for('admin.qr_issues')),
     ('Open QR problems', stats.open_qr_issues, url_for('admin.qr_issues', status='submitted')),
-    ('Customers', stats.customers, '#')] %}
-  <a class="card stat link-card" href="{{ link }}"><span class="stat-label">{{ label }}</span><div class="stat-num">{{ val }}</div></a>
+    ('Customers', stats.customers, None)] %}
+  {% if link %}
+    <a class="card stat link-card" href="{{ link }}"><span class="stat-label">{{ label }}</span><div class="stat-num">{{ val }}</div></a>
+  {% else %}
+    <div class="card stat"><span class="stat-label">{{ label }}</span><div class="stat-num">{{ val }}</div></div>
+  {% endif %}
   {% endfor %}
 </div>
 <div class="two-col-admin" style="margin-top:1.5rem">
   <div class="card"><div class="section-head"><h2>Seller review queue</h2><a href="{{ url_for('admin.sellers') }}">View all</a></div>
     {% if queue %}<div class="table-wrap"><table><thead><tr><th>Business</th><th>Submitted</th><th>Match</th><th>Automated result</th><th></th></tr></thead><tbody>
-      {% for s in queue %}<tr><td>{{ s.business_name }}</td><td>{{ s.created_at[:10] }}</td><td>{% if s.match_percent is not none %}{{ '%d'|format(s.match_percent) }}%{% else %}—{% endif %}</td><td>{% if s.verification_outcome %}{{ status_badge(s.verification_outcome) }}{% else %}{{ status_badge(s.verification_status) }}{% endif %}</td>
-        <td><a class="btn btn-primary btn-sm" href="{{ url_for('admin.seller_review', pid=s.id) }}">Review</a></td></tr>{% endfor %}</tbody></table></div>
+      {% for s in queue %}<tr><td><strong>{{ s.business_name }}</strong></td><td>{{ s.created_at[:10] }}</td><td>{% if s.match_percent is not none %}{{ '%d'|format(s.match_percent) }}%{% else %}—{% endif %}</td><td>{% if s.verification_outcome %}{{ status_badge(s.verification_outcome) }}{% else %}{{ status_badge(s.verification_status) }}{% endif %}</td>
+        <td><a class="btn btn-amber btn-sm" href="{{ url_for('admin.seller_review', pid=s.id) }}">Review</a></td></tr>{% endfor %}</tbody></table></div>
     {% else %}<p class="muted">No applications are waiting for review.</p>{% endif %}</div>
   <div class="card"><div class="section-head"><h2>Open mismatch reports</h2><a href="{{ url_for('admin.reports') }}">View all</a></div>
     {% if reports %}<div class="table-wrap"><table><thead><tr><th>Report</th><th>Order</th><th>Category</th><th></th></tr></thead><tbody>
-      {% for r in reports %}<tr><td>MR-{{ '%05d'|format(r.id) }}</td><td>{{ r.public_id }}</td><td>{{ rcat[r.category] }}</td><td><a class="btn btn-ghost btn-sm" href="{{ url_for('admin.report_detail', report_id=r.id) }}">Open</a></td></tr>{% endfor %}</tbody></table></div>
+      {% for r in reports %}<tr><td><strong>MR-{{ '%05d'|format(r.id) }}</strong></td><td>{{ r.public_id }}</td><td>{{ rcat[r.category] }}</td><td><a class="btn btn-outline-blue btn-sm" href="{{ url_for('admin.report_detail', report_id=r.id) }}">Open</a></td></tr>{% endfor %}</tbody></table></div>
     {% else %}<p class="muted">No open reports.</p>{% endif %}</div>
 </div>
 {% endblock %}
