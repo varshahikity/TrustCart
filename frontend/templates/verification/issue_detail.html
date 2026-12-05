@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import status_badge %}
+{% block title %}Report QI-{{ '%05d'|format(r.id) }}{% endblock %}
+{% block breadcrumbs %}<nav class="wrap crumbs" aria-label="Breadcrumb"><a href="{{ url_for('verification.reports') }}">My reports</a> / QI-{{ '%05d'|format(r.id) }}</nav>{% endblock %}
+{% block content %}
+<section class="section tight"><div class="wrap narrow">
+  <h1 class="h1-sm">QR problem QI-{{ '%05d'|format(r.id) }} {{ status_badge(r.status) }}</h1>
+  <div class="card"><dl class="facts" style="margin-inline:1.35rem">
+    <dt>Problem</dt><dd>{{ types[r.issue_type] }}</dd><dt>Submitted</dt><dd>{{ r.created_at[:16] }}</dd>
+    {% if r.public_id %}<dt>Order</dt><dd>{{ r.public_id }}</dd>{% endif %}<dt>Description</dt><dd>{{ r.description }}</dd>
+    {% if r.scan_detail %}<dt>Scanner saw</dt><dd>{{ r.scan_detail }}</dd>{% endif %}</dl>
+    {% if r.evidence_path %}<div class="evidence"><a href="{{ url_for('verification.issue_evidence', issue_id=r.id) }}" target="_blank" rel="noopener"><img src="{{ url_for('verification.issue_evidence', issue_id=r.id) }}" alt="Photo you attached"></a></div>{% endif %}</div>
+  <div class="card" style="margin-top:1rem"><h2>Status</h2>
+    {% if r.status in ('resolved','dismissed') %}<p style="margin-inline:1.35rem"><strong>{{ st[r.status] }}.</strong> {{ r.resolution_notes }}</p>
+    {% else %}<p style="margin-inline:1.35rem">An administrator will review your report. You will get a notification when it changes.</p>{% endif %}</div>
+</div></section>
+{% endblock %}

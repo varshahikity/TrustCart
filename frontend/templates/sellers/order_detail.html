@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import status_badge, csrf, icon %}
+{% block title %}Order {{ o.public_id }}{% endblock %}
+{% block breadcrumbs %}<nav class="wrap crumbs" aria-label="Breadcrumb"><a href="{{ url_for('sellers.orders') }}">Orders &amp; Packing</a> / {{ o.public_id }}</nav>{% endblock %}
+{% block content %}
+<section class="section tight"><div class="wrap">
+  <h1 class="h1-sm">Order {{ o.public_id }} {{ status_badge(o.status) }}</h1>
+  <p class="muted">Placed {{ o.created_at[:16] }} by {{ o.customer_name }}</p>
+  <div class="two-col-admin">
+    <div class="card"><h2>Packing checklist</h2>
+      <div class="table-wrap"><table><thead><tr><th>Product</th><th>Qty</th><th>Packed</th></tr></thead><tbody>
+        {% for i in items %}<tr><td>{{ i.product_name }}</td><td>{{ i.quantity }}</td>
+          <td>{% if o.status == 'packing' %}<form method="post" action="{{ url_for('sellers.order_tick', public_id=o.public_id) }}" class="inline-form">{{ csrf() }}
+              <input type="hidden" name="item_id" value="{{ i.id }}"><input type="hidden" name="packed" value="{{ 0 if i.packed else 1 }}">
+              <button class="btn btn-sm {{ 'btn-primary' if i.packed else 'btn-outline-blue' }}" type="submit">{{ 'Packed' if i.packed else 'Mark packed' }}</button></form>
+            {% else %}{{ 'Yes' if i.packed else '—' }}{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+      <div class="actions" style="margin:0 1.35rem 1.35rem">
+        {% if next_status %}<form method="post" action="{{ url_for('sellers.order_advance', public_id=o.public_id) }}">{{ csrf() }}<button class="btn btn-primary" type="submit">{{ action_labels[next_status] }}</button></form>{% endif %}
+        {% if o.status == 'packing' %}<form method="post" action="{{ url_for('sellers.order_complete_packing', public_id=o.public_id) }}" data-confirm="Complete packing and create the package QR code?">{{ csrf() }}
+          <button class="btn btn-amber" type="submit" {{ '' if all_packed else 'disabled' }}>Complete packing &amp; create QR</button></form>
+          {% if not all_packed %}<span class="muted">Tick every item first.</span>{% endif %}{% endif %}
+        {% if o.status == 'packing_completed' %}<form method="post" action="{{ url_for('sellers.order_ready', public_id=o.public_id) }}">{{ csrf() }}<button class="btn btn-amber" type="submit">Mark ready for delivery</button></form>{% endif %}
+        {% if token %}<a class="btn btn-outline-blue" href="{{ url_for('sellers.order_label', public_id=o.public_id) }}">{{ icon('qr', 18) }} View package label</a>{% endif %}
+        {% if can_cancel %}<form method="post" action="{{ url_for('sellers.order_cancel', public_id=o.public_id) }}" data-confirm="Cancel this order and restore stock?">{{ csrf() }}<button class="btn btn-danger" type="submit">Cancel order</button></form>{% endif %}
+      </div></div>
+    <div class="card"><h2>Fulfilment details</h2>
+      <dl class="facts"><dt>Receiver</dt><dd>{{ o.delivery_name }}</dd><dt>Phone</dt><dd>{{ o.delivery_phone }}</dd><dt>Address</dt><dd>{{ o.delivery_address }}</dd><dt>Total</dt><dd>{{ o.total_amount|inr }} (cash on delivery)</dd>
+        <dt>QR code</dt><dd>{% if not token %}Not created yet{% elif token.active %}Active{% else %}Revoked ({{ token.revoked_reason }}){% endif %}</dd></dl>
+      <h2>Timeline</h2><ol class="timeline">{% for h in history %}<li><strong>{{ labels[h.to_status] }}</strong><span class="muted">{{ h.created_at[:16] }}{% if h.name %} &middot; {{ h.name }}{% endif %}</span></li>{% endfor %}</ol></div>
+  </div>
+  {% if reports %}<div class="card" style="margin-top:1.5rem"><h2>Customer mismatch reports</h2><ul class="plain-list">{% for r in reports %}<li>MR-{{ '%05d'|format(r.id) }} &middot; {{ r.category.replace('_',' ') }} &middot; {{ status_badge(r.status) }}</li>{% endfor %}</ul></div>{% endif %}
+</div></section>
+{% endblock %}

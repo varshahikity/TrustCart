@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import product_card, icon, cat_icon %}
+{% block title %}Shop with confidence{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-text" data-reveal>
+      <span class="pill">{{ icon('shield', 16) }} Seller document screening &middot; QR-linked orders</span>
+      <h1>Shop with Confidence.<br><span class="hero-amber-accent">Buy from Approved Sellers.</span></h1>
+      <p class="lead">An e-commerce platform where every seller is reviewed by an administrator and every packed order carries a QR code you can scan to check your delivery.</p>
+      <div class="actions">
+        <a class="btn btn-amber" href="{{ url_for('products.catalogue') }}">Explore Products {{ icon('arrow-right', 18) }}</a>
+        <a class="btn btn-outline-blue" href="{{ url_for('sellers.register') }}">{{ icon('store', 18) }} Become a Seller</a>
+      </div>
+      <p class="note">Document screening uses OCR and rules for seller documents only, never product image analysis.</p>
+    </div>
+    <div class="hero-art" data-reveal aria-label="From seller store to document check, packing, QR label and customer delivery">
+      <span class="chip chip-top">{{ icon('qr', 15) }} QR Seal Attached</span>
+      <ol class="flow">
+        <li>{{ icon('store', 28) }}<span>Seller store</span></li>
+        <li>{{ icon('doc', 28) }}<span>Document check</span></li>
+        <li>{{ icon('box', 28) }}<span>Packed order</span></li>
+        <li>{{ icon('qr', 28) }}<span>QR on package</span></li>
+        <li>{{ icon('user', 28) }}<span>Customer</span></li>
+      </ol>
+      <span class="chip chip-bottom">{{ icon('shield', 15) }} Admin-approved seller</span>
+    </div>
+  </div>
+</section>
+
+<section class="benefits">
+  <div class="wrap grid-4">
+    <div class="card benefit" data-reveal><span class="ic">{{ icon('shield') }}</span><div><h3>Approved Sellers</h3><p>Business documents are screened and reviewed by an administrator before any product goes live.</p></div></div>
+    <div class="card benefit" data-reveal><span class="ic ic-amber">{{ icon('lock') }}</span><div><h3>Secure Orders</h3><p>Order records live on the platform, never just on a printed label.</p></div></div>
+    <div class="card benefit" data-reveal><span class="ic">{{ icon('qr') }}</span><div><h3>QR-Based Verification</h3><p>Every packed order carries a unique QR code linked to its order record.</p></div></div>
+    <div class="card benefit" data-reveal><span class="ic ic-amber">{{ icon('pin') }}</span><div><h3>Transparent Tracking</h3><p>Follow each order from placement to confirmed delivery.</p></div></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="center" data-reveal>
+      <span class="kicker">HOW IT WORKS</span>
+      <h2>From seller review to a QR-checked delivery</h2>
+      <p class="muted-lg">Six steps connect the seller, the platform and the customer.</p>
+    </div>
+    <div class="grid-3">
+      {% for ic, t, d in [
+        ('store', 'Seller Registration', 'A business signs up and uploads its registration documents.'),
+        ('doc', 'Document Screening', 'OCR and rule checks flag missing or inconsistent details for the administrator.'),
+        ('tag', 'Product Listing', 'Only approved sellers can list products on the marketplace.'),
+        ('cart', 'Customer Orders', 'Shoppers buy from approved sellers.'),
+        ('box', 'Packing Checklist', 'The seller confirms each item before the QR code is generated.'),
+        ('qr', 'QR Verification', 'The customer scans the QR and confirms receipt or reports a mismatch.')] %}
+      <div class="card step" data-reveal><span class="ic {{ 'ic-amber' if loop.index is even }}">{{ icon(ic) }}</span><span class="num">0{{ loop.index }}</span><h3>{{ t }}</h3><p>{{ d }}</p></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <div><span class="kicker">BROWSE</span><h2>Shop by category</h2></div>
+      <a class="btn btn-outline-blue btn-sm" href="{{ url_for('main.categories') }}">All categories</a>
+    </div>
+    <div class="cat-row">
+      {% for c in ['Electronics', 'Computer Accessories', 'Home & Kitchen', 'Fashion', 'Bags & Accessories', 'Books & Stationery'] %}
+      <a class="cat-chip" data-reveal href="{{ url_for('products.catalogue', category=c) }}">{{ cat_icon(c) }}<span>{{ c }}</span></a>
+      {% endfor %}
+    </div>
+    <div class="section-head" style="margin-top:2.8rem" data-reveal>
+      <div><span class="kicker">CURATED FROM APPROVED SELLERS</span><h2>Featured products</h2></div>
+      <a class="btn btn-outline-blue btn-sm" href="{{ url_for('products.catalogue') }}">See all products</a>
+    </div>
+    {% if featured %}
+      <div class="grid">{% for p in featured %}{{ product_card(p) }}{% endfor %}</div>
+    {% else %}
+      <div class="empty"><p>No products are listed yet. Approved sellers will appear here once they add products.</p></div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section-navy">
+  <div class="wrap">
+    <div class="about-grid">
+      <div data-reveal>
+        <span class="kicker kicker-amber">ABOUT {{ brand|upper }}</span>
+        <h2>Trust, built into every step of the sale</h2>
+        <p>Sellers are screened up front, and every packed order is tied to a QR code linked to its order record.</p>
+        <ul class="ticks">
+          <li>Sellers can list products only after an administrator approves them.</li>
+          <li>Products are listed by named sellers, with no anonymous listings.</li>
+          <li>Customers scan the QR to view the order record, then confirm receipt or report a mismatch.</li>
+        </ul>
+      </div>
+      <div class="notes" data-reveal>
+        <div class="navy-info-card navy-info-blue">
+          <strong>{{ icon('doc', 18) }} Where AI is used</strong>
+          <p>Only for screening seller and business documents. An administrator makes the final decision.</p>
+        </div>
+        <div class="navy-info-card navy-info-emerald">
+          <strong>{{ icon('qr', 18) }} How order verification works</strong>
+          <p>The QR resolves to the exact order registered on the platform. It does not analyse product images.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="cta-navy-divider center" data-reveal>
+      <h2>Ready to shop, or sell, with confidence?</h2>
+      <p class="muted-lg" style="color:#CBD5E1">Join a marketplace where sellers are reviewed and orders are checked on delivery.</p>
+      <div class="actions center-actions">
+        <a class="btn btn-amber" href="{{ url_for('products.catalogue') }}">Explore Products {{ icon('arrow-right', 18) }}</a>
+        <a class="btn btn-white-outline" href="{{ url_for('sellers.register') }}">Become a Seller</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

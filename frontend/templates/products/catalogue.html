@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import product_card, icon %}
+{% block title %}Products{% endblock %}
+{% block breadcrumbs %}<nav class="wrap crumbs" aria-label="Breadcrumb"><a href="{{ url_for('main.home') }}">Home</a> / Products{% if filters.category %} / {{ filters.category }}{% endif %}</nav>{% endblock %}
+{% block content %}
+<section class="section tight">
+  <div class="wrap catalogue">
+    <form class="filters card" method="get" action="{{ url_for('products.catalogue') }}">
+      <h2>{{ icon('tag', 18) }} Filter products</h2>
+      <label for="q">Product name</label>
+      <input id="q" name="q" type="search" value="{{ filters.q }}" placeholder="Search by name">
+      <label for="category">Category</label>
+      <select id="category" name="category">
+        <option value="">All categories</option>
+        {% for c in categories %}<option value="{{ c }}" {% if c == filters.category %}selected{% endif %}>{{ c }}</option>{% endfor %}
+      </select>
+      <label for="seller">Seller</label>
+      <select id="seller" name="seller">
+        <option value="">All sellers</option>
+        {% for s in sellers %}<option value="{{ s.id }}" {% if s.id == filters.seller %}selected{% endif %}>{{ s.business_name }}</option>{% endfor %}
+      </select>
+      <div class="row2">
+        <div><label for="min_price">Min price (₹)</label>
+          <input id="min_price" name="min_price" type="number" min="0" step="1" value="{{ '' if filters.min_price is none else filters.min_price|int }}"></div>
+        <div><label for="max_price">Max price (₹)</label>
+          <input id="max_price" name="max_price" type="number" min="0" step="1" value="{{ '' if filters.max_price is none else filters.max_price|int }}"></div>
+      </div>
+      <button class="btn btn-primary" type="submit">Apply filters</button>
+      <a class="btn btn-ghost" href="{{ url_for('products.catalogue') }}">Clear</a>
+    </form>
+    <div>
+      <span class="kicker">VERIFIED MARKETPLACE</span>
+      <h1 class="h1-sm">{{ filters.category or 'Products' }}</h1>
+      <p class="muted">{{ total }} product{{ '' if total == 1 else 's' }} from approved sellers</p>
+      {% if items %}
+        <div class="grid">{% for p in items %}{{ product_card(p) }}{% endfor %}</div>
+        {% if pages > 1 %}
+        <nav class="pager" aria-label="Pages">
+          {% set args = request.args.to_dict() %}
+          {% if page > 1 %}<a class="btn btn-ghost btn-sm" href="{{ url_for('products.catalogue', **(args | dict_with('page', page-1))) }}">Previous</a>{% endif %}
+          <span class="muted">Page {{ page }} of {{ pages }}</span>
+          {% if page < pages %}<a class="btn btn-ghost btn-sm" href="{{ url_for('products.catalogue', **(args | dict_with('page', page+1))) }}">Next</a>{% endif %}
+        </nav>
+        {% endif %}
+      {% else %}
+        <div class="empty"><p>No products match these filters. Try clearing them or searching a different name.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

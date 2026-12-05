@@ -1,0 +1,100 @@
+{% extends "admin/base_admin.html" %}
+{% from "partials/macros.html" import status_badge, csrf %}
+{% block title %}Review {{ seller.business_name }}{% endblock %}
+{% block admin_content %}
+<p class="crumbs-inline"><a href="{{ url_for('admin.sellers') }}">Seller verification</a> / {{ seller.business_name }}</p>
+<h1 class="h1-sm">{{ seller.business_name }} {{ status_badge(seller.verification_status) }}</h1>
+{% if seller.verification_status == 'processing' %}<script>setTimeout(function () { location.reload(); }, 4000);</script>
+  <div class="note-box note-blue">Automated verification is running. This page refreshes by itself.</div>{% endif %}
+
+<div class="two-col-admin">
+  <div class="card"><h2>Submitted information</h2>
+    <dl class="facts"><dt>Owner</dt><dd>{{ seller.name }}</dd><dt>Email</dt><dd>{{ seller.email }}</dd><dt>Phone</dt><dd>{{ seller.phone }}</dd>
+      <dt>Address</dt><dd>{{ seller.address }}</dd><dt>Business type</dt><dd>{{ seller.business_details }}</dd><dt>Registration no.</dt><dd>{{ seller.registration_number }}</dd>
+      <dt>Submitted</dt><dd>{{ seller.created_at[:16] }}</dd>
+      <dt>Match score</dt><dd>{% if seller.match_percent is not none %}<strong>{{ '%.1f'|format(seller.match_percent) }}%</strong> <span class="muted">(75%+ auto-approve &middot; 61–74% manual &middot; 60% or less auto-reject)</span>{% else %}—{% endif %}</dd>
+      <dt>Automated result</dt><dd>{% if seller.verification_outcome %}{{ status_badge(seller.verification_outcome) }} {{ status_badge(seller.ai_risk_level) }}{% else %}—{% endif %}</dd>
+      {% if seller.admin_decision in ('auto_approve', 'auto_reject') %}<dt>Decision</dt><dd>Made automatically, not by an administrator. You can still suspend or override it.</dd>{% endif %}</dl>
+    {% if seller.decision_reason %}<p class="note-box note-blue" style="margin-inline:1.35rem"><strong>Last decision note</strong>{{ seller.decision_reason }}</p>{% endif %}</div>
+  <div class="card"><h2>Decision</h2>
+    <p class="muted" style="margin-inline:1.35rem">Sellers at 75% or more are approved automatically and 60% or less are rejected automatically. Everything in between, and any case with a safeguard flag, waits here for you.</p>
+    <form method="post" action="{{ url_for('admin.seller_decision', pid=seller.id) }}">{{ csrf() }}
+      <div class="field"><label for="reason">Reason or feedback (shown to the seller)</label>
+        <textarea id="reason" name="reason" rows="3" placeholder="Required for reject, corrections and suspend, and for approving a non-matching result"></textarea></div>
+      <div class="actions">
+        {% if 'approve' in allowed %}<button class="btn btn-amber" name="action" value="approve" data-confirm="Approve this seller? They will be able to list products.">Approve seller</button>{% endif %}
+        {% if 'corrections' in allowed %}<button class="btn btn-outline-blue" name="action" value="corrections">Request corrections</button>{% endif %}
+        {% if 'reject' in allowed %}<button class="btn btn-danger" name="action" value="reject" data-confirm="Reject this application?">Reject application</button>{% endif %}
+        {% if 'suspend' in allowed %}<button class="btn btn-danger" name="action" value="suspend" data-confirm="Suspend this seller? Their products will be hidden.">Suspend seller</button>{% endif %}
+        {% if 'reactivate' in allowed %}<button class="btn btn-primary" name="action" value="reactivate">Reactivate seller</button>{% endif %}
+      </div></form>
+    {% if not allowed %}<p class="muted" style="margin-inline:1.35rem">No decisions are available for this status.</p>{% endif %}
+    {% if can_rerun %}<form method="post" action="{{ url_for('admin.seller_rerun', pid=seller.id) }}" style="margin:0 1.35rem 1.35rem">{{ csrf() }}<button class="btn btn-ghost" type="submit">Re-run verification</button></form>{% endif %}</div>
+</div>
+
+<div class="card" style="margin-top:1.5rem"><h2>Verification report</h2>
+  {% if report %}
+    <p style="margin-inline:1.35rem">{{ status_badge(report.outcome) }} {{ status_badge(report.risk_level) }} &middot; match {{ '%.1f'|format(report.match_percent) }}% &middot; generated {{ report.generated_at.replace('T',' ') }}</p>
+    <p style="margin-inline:1.35rem"><strong>Automatic decision:</strong> {{ report.decision.action.replace('_', ' ') }}. {{ report.decision.reason }}</p>
+    <p style="margin-inline:1.35rem">{{ report.summary }}</p>
+    {% for w in report.warnings %}<p class="error" style="margin-inline:1.35rem">Warning: {{ w }}</p>{% endfor %}
+    <p class="muted" style="margin-inline:1.35rem">Matched {{ report.counts.match }} &middot; Mismatched {{ report.counts.mismatch }} &middot; Missing {{ report.counts.missing }} &middot; Unreadable {{ report.counts.unreadable }} &middot; Expired {{ report.counts.expired }}</p>
+    {% include "partials/report_table.html" %}
+    <p class="muted" style="margin:.8rem 1.35rem">{{ report.disclaimer }}</p>
+  {% else %}<p class="muted">No completed verification yet.</p>{% endif %}
+</div>
+
+<div class="card" id="gst" style="margin-top:1.5rem"><h2>GST ownership verification <span class="muted">(advisory)</span></h2>
+  {% if not seller.gstin %}<p class="muted" style="margin-inline:1.35rem">The seller did not give a GSTIN, so no GST checks apply.</p>
+  {% else %}
+    <p style="margin-inline:1.35rem">GSTIN <code>{{ seller.gstin }}</code> &middot; seller's role: {{ {'owner': 'owner, proprietor, partner or director', 'authorized_representative': 'authorised representative', 'employee': 'employee managing the store'}.get(seller.seller_role, 'not given') }} &middot; business type: {{ seller.business_details }}</p>
+    {% if gst_report %}{% set admin = true %}{% include "partials/gst_report.html" %}{% else %}<p class="muted" style="margin-inline:1.35rem">The GST checks have not run yet.</p>{% endif %}
+
+    <h3 style="margin:1rem 1.35rem .3rem">Official GST record</h3>
+    <p class="muted" style="margin-inline:1.35rem">Look up the GSTIN yourself on the official <a href="{{ gst_portal }}" target="_blank" rel="noopener">GST taxpayer search</a> and enter what it shows. TrustCart does not automate that portal. A GST number only proves a registration exists; the comparison above shows whether it belongs to this seller's business.</p>
+    <form method="post" action="{{ url_for('admin.gst_official', pid=seller.id) }}" class="gst-form">
+      {{ csrf() }}
+      <div class="two"><div class="field"><label for="g-legal">Legal name</label><input id="g-legal" name="legal_name"></div>
+        <div class="field"><label for="g-trade">Trade name</label><input id="g-trade" name="trade_name"></div></div>
+      <div class="two"><div class="field"><label for="g-const">Constitution of business</label><input id="g-const" name="constitution" placeholder="e.g. Proprietorship"></div>
+        <div class="field"><label for="g-status">Registration status</label><select id="g-status" name="status" required><option value="">Choose</option>{% for st in gst_statuses %}<option>{{ st }}</option>{% endfor %}</select></div></div>
+      <div class="field"><label for="g-addr">Principal place of business</label><input id="g-addr" name="principal_address"></div>
+      <div class="two"><div class="field"><label for="g-state">State</label><input id="g-state" name="state"></div>
+        <div class="field"><label for="g-date">Registration date</label><input id="g-date" name="registration_date" placeholder="DD/MM/YYYY"></div></div>
+      <div class="field"><label for="g-url">Source link (optional)</label><input id="g-url" name="source_url" placeholder="{{ gst_portal }}"></div>
+      <div class="field"><label for="g-note">Note (optional)</label><input id="g-note" name="note" maxlength="500"></div>
+      <div class="actions"><button class="btn btn-primary" type="submit">Save official record and re-check</button></div>
+    </form>
+    <div class="actions" style="margin:0 1.35rem 1rem">
+      {% if gst_api %}<form method="post" action="{{ url_for('admin.gst_lookup', pid=seller.id) }}">{{ csrf() }}<button class="btn btn-outline-blue" type="submit">Look up through the GST API</button></form>
+      {% else %}<span class="muted">No GST API is configured (GST_PROVIDER=manual).</span>{% endif %}
+      <form method="post" action="{{ url_for('admin.gst_recheck', pid=seller.id) }}">{{ csrf() }}<button class="btn btn-ghost" type="submit">Re-run GST checks</button></form>
+    </div>
+    {% if gst_records %}<h3 style="margin:.5rem 1.35rem .3rem">Records on file</h3>
+    <div class="table-wrap"><table><thead><tr><th>Retrieved</th><th>Legal name</th><th>Trade name</th><th>Status</th><th>Source</th><th>By</th></tr></thead><tbody>
+      {% for r in gst_records %}<tr class="{{ '' if r.is_current else 'row-old' }}"><td>{{ r.retrieved_at[:16] }}</td><td>{{ r.legal_name or '—' }}</td><td>{{ r.trade_name or '—' }}</td><td>{{ r.status }}</td>
+        <td>{{ 'GST API' if r.source == 'api' else 'Entered from the official portal' }}{% if r.source_url %} &middot; <a href="{{ r.source_url }}" target="_blank" rel="noopener">link</a>{% endif %}</td><td>{{ r.entered_by_name or '—' }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+    {% if gst_history %}<p class="muted" style="margin:.8rem 1.35rem">Check history: {% for h in gst_history %}{{ h.created_at[:16] }} {{ h.trigger.replace('_', ' ') }} ({{ h.ownership_status.replace('_', ' ') }}){% if not loop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+  {% endif %}
+</div>
+
+<div class="card" style="margin-top:1.5rem"><h2>Documents and OCR extraction</h2>
+  {% if docs %}<div class="table-wrap"><table><thead><tr><th>Document</th><th>File</th><th>Attempt</th><th>OCR</th><th>Engine</th><th>Confidence</th><th>Checks</th></tr></thead><tbody>
+    {% for d in docs %}<tr class="{{ '' if d.is_current else 'row-old' }}"><td>{{ labels.get(d.category, d.category) }}{% if not d.is_current %} <span class="muted">(replaced)</span>{% endif %}</td>
+      <td><a href="{{ url_for('admin.document', doc_id=d.id) }}" target="_blank" rel="noopener">{{ d.original_name }}</a></td><td>{{ d.attempt }}</td>
+      <td>{{ status_badge({'done':'match','unreadable':'unreadable','failed':'mismatch','unsupported':'mismatch','pending':'pending'}[d.ocr_status]) }}</td>
+      <td>{{ d.ocr_engine or '—' }}</td><td>{% if d.ocr_confidence is not none %}{{ '%d'|format(d.ocr_confidence * 100) }}%{% else %}—{% endif %}</td>
+      <td>{% if duplicates.get(d.id) %}<span class="badge badge-rejected">Duplicate: also submitted by {{ duplicates[d.id]|join(', ') }}</span>{% else %}<span class="muted">No duplicate file</span>{% endif %}</td></tr>
+      {% if d.extracted_text %}<tr class="row-text"><td colspan="7"><details><summary>Extracted text</summary><pre class="ocr-text">{{ d.extracted_text }}</pre></details></td></tr>{% endif %}{% endfor %}
+  </tbody></table></div>{% else %}<p class="muted">No documents were uploaded.</p>{% endif %}</div>
+
+<div class="two-col-admin" style="margin-top:1.5rem">
+  <div class="card"><h2>Verification history</h2>
+    {% if runs %}<div class="table-wrap"><table><thead><tr><th>#</th><th>Started</th><th>Trigger</th><th>Status</th><th>Outcome</th></tr></thead><tbody>
+      {% for r in runs %}<tr><td>{{ r.attempt }}</td><td>{{ r.started_at[:16] }}</td><td>{{ r.trigger.replace('_',' ') }}</td><td>{{ r.status }}{% if r.error %} ({{ r.error }}){% endif %}</td><td>{% if r.outcome %}{{ status_badge(r.outcome) }}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<p class="muted">No runs yet.</p>{% endif %}</div>
+  <div class="card"><h2>Administrator actions</h2>
+    {% if history %}<ul class="plain-list">{% for h in history %}<li>{{ h.created_at[:16] }} &middot; {{ h.name }} &middot; {{ h.action.replace('_', ' ') }}{% if h.meta.reason %} — “{{ h.meta.reason }}”{% endif %}</li>{% endfor %}</ul>
+    {% else %}<p class="muted">No administrator actions yet.</p>{% endif %}</div>
+</div>
+{% endblock %}

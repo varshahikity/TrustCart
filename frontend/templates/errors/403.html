@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Access denied{% endblock %}
+{% block content %}
+<section class="section"><div class="wrap">
+  <div class="card error-card" data-reveal>
+    <span class="error-code">403 &middot; Access denied</span>
+    <h1 class="h1-sm">You don't have access to this page</h1>
+    <p>Your account type can't open this area. If you think this is a mistake, sign in with a different account.</p>
+    <div class="actions center-actions">
+      <a class="btn btn-amber" href="{{ url_for('main.home') }}">Back to home</a>
+      <a class="btn btn-outline-blue" href="{{ url_for('auth.login') }}">Sign in</a>
+    </div>
+  </div>
+</div></section>
+{% endblock %}

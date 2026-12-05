@@ -1,0 +1,29 @@
+{# Expects: gst_report (dict). Optional: admin (bool). #}
+{% from "partials/macros.html" import status_badge %}
+{% set adm = admin|default(false) %}
+<div class="gst-report">
+  <p><strong>Result:</strong> {{ status_badge(gst_report.ownership_status) }} <span class="muted">Advisory: this does not approve or reject anyone by itself.</span></p>
+  <p>{{ gst_report.summary }}</p>
+  {% if gst_report.applicable %}
+  <h3>Checks on the GSTIN <code>{{ gst_report.gstin }}</code></h3>
+  <div class="table-wrap"><table><thead><tr><th>Check</th><th>Result</th><th>Detail</th></tr></thead><tbody>
+    {% for c in gst_report.checks %}<tr class="row-{{ c.status }}"><td>{{ c.label }}</td><td>{{ status_badge(c.status) }}</td><td>{{ c.detail }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if gst_report.comparisons %}
+  <h3>Comparison with the business the seller described</h3>
+  <div class="table-wrap"><table><thead><tr><th>What is compared</th><th>Seller entered</th><th>Certificate shows</th><th>Official record shows</th><th>Result</th></tr></thead><tbody>
+    {% for r in gst_report.comparisons %}<tr class="row-{{ r.status }}"><td>{{ r.label }}<br><span class="muted">{{ r.explanation }}</span></td><td>{{ r.form or '—' }}</td><td>{{ r.certificate or '—' }}</td><td>{{ r.official or '—' }}</td><td>{{ status_badge(r.status) }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% endif %}
+  {% if gst_report.findings %}
+  <h3>Findings</h3>
+  <ul class="findings">{% for f in gst_report.findings %}<li class="sev-{{ f.severity }}">{{ status_badge(f.severity) }} {{ f.message }}</li>{% endfor %}</ul>
+  {% endif %}
+  <h3>Is the seller entitled to act for this business?</h3>
+  <p><strong>Declared role:</strong> {{ role_labels.get(gst_report.role, gst_report.role or 'not given') if role_labels is defined else (gst_report.role or 'not given') }}.
+    <strong>Assessment:</strong> {{ {'verified': 'Confirmed from the GST registration', 'declared': 'Declared by the seller, not confirmable from GST data', 'evidence_provided': 'Authorisation letter provided (administrator must confirm it)', 'evidence_weak': 'Authorisation letter is unclear', 'needed': 'Not established', 'not_applicable': 'Not assessed'}.get(gst_report.authority.state, gst_report.authority.state) }}.</p>
+  {% if gst_report.authority.detail %}<p class="muted">{{ gst_report.authority.detail }}</p>{% endif %}
+  {% if adm and gst_report.official %}<p class="muted">Official record used: {{ gst_report.official.source_name or gst_report.official.source }}, status <strong>{{ gst_report.official.status }}</strong>, retrieved {{ (gst_report.official.retrieved_at or '')[:16] }}.</p>{% endif %}
+  {% endif %}
+  <p class="muted">{{ gst_report.disclaimer }}</p>
+</div>

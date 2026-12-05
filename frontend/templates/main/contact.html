@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% block title %}Contact and support{% endblock %}
+{% block breadcrumbs %}<nav class="wrap crumbs" aria-label="Breadcrumb"><a href="{{ url_for('main.home') }}">Home</a> / Contact</nav>{% endblock %}
+{% block content %}
+<section class="section tight">
+  <div class="wrap narrow">
+    <span class="pill">{{ icon('pin', 16) }} Support</span>
+    <h1 class="h1-sm">Contact and support</h1>
+    <div class="card form-card" data-reveal>
+      <p>This is a demonstration project, so support runs through the project team.</p>
+      <dl class="facts">
+        <dt>Email</dt><dd>support@example.com (placeholder address)</dd>
+        <dt>Order problems</dt><dd>Use Report Mismatch on your order once you are signed in.</dd>
+        <dt>Seller questions</dt><dd>Check your verification status page for administrator feedback.</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}QR events{% endblock %}
+{% block admin_content %}
+<h1 class="h1-sm">QR verification events</h1>
+<form class="toolbar" method="get"><select name="type" aria-label="Event type"><option value="">All events</option>{% for k in kinds %}<option value="{{ k }}" {% if k == kind %}selected{% endif %}>{{ k|pretty }}</option>{% endfor %}</select>
+  <button class="btn btn-primary btn-sm" type="submit">Filter</button></form>
+<div class="card">{% if rows %}<div class="table-wrap"><table><thead><tr><th>When</th><th>Event</th><th>Order</th><th>User</th><th>Detail</th></tr></thead><tbody>
+  {% for e in rows %}<tr><td>{{ e.created_at[:16] }}</td><td>{{ e.event_type.replace('_', ' ') }}</td><td>{% if e.public_id %}<a href="{{ url_for('admin.order_detail', public_id=e.public_id) }}">{{ e.public_id }}</a>{% else %}—{% endif %}</td><td>{{ e.name or '—' }}</td><td>{{ e.detail or '' }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="muted">No events recorded.</p>{% endif %}</div>
+{% endblock %}

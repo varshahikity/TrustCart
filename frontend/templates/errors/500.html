@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Something went wrong{% endblock %}
+{% block content %}
+<section class="section"><div class="wrap">
+  <div class="card error-card" data-reveal>
+    <span class="error-code">500 &middot; Server error</span>
+    <h1 class="h1-sm">Something went wrong</h1>
+    <p>The page could not be completed. Nothing was lost; please try again.</p>
+    <div class="actions center-actions">
+      <a class="btn btn-amber" href="{{ url_for('main.home') }}">Back to home</a>
+    </div>
+  </div>
+</div></section>
+{% endblock %}

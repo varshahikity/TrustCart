@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<section class="section tight"><div class="wrap narrow">
+  <span class="pill">{{ icon('flag', 15) }} Activity</span>
+  <h1 class="h1-sm">Notifications</h1>
+  {% if rows %}
+  <ul class="notif-list">
+    {% for n in rows %}
+    <li class="card {{ 'unread' if n.id in unread }}" data-reveal>
+      <p>{% if n.link %}<a href="{{ n.link }}"><strong>{{ n.message }}</strong></a>{% else %}{{ n.message }}{% endif %}</p>
+      <span class="muted">{{ n.created_at[:16] }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<div class="empty"><p>No notifications yet.</p></div>{% endif %}
+</div></section>
+{% endblock %}

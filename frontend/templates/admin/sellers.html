@@ -1,0 +1,20 @@
+{% extends "admin/base_admin.html" %}
+{% from "partials/macros.html" import status_badge %}
+{% block title %}Seller verification{% endblock %}
+{% block admin_content %}
+<h1 class="h1-sm">Seller verification</h1>
+<form class="toolbar" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search business, owner or email" aria-label="Search sellers">
+  <select name="status" aria-label="Filter by status"><option value="">All statuses</option>
+    {% for f in filters %}<option value="{{ f }}" {% if f == status %}selected{% endif %}>{{ f|pretty }}</option>{% endfor %}</select>
+  <button class="btn btn-primary btn-sm" type="submit">Filter</button>
+</form>
+<div class="card">{% if rows %}<div class="table-wrap"><table>
+  <thead><tr><th>Business</th><th>Type</th><th>Owner</th><th>Email</th><th>Submitted</th><th>Match</th><th>Automated result</th><th>GST</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for s in rows %}<tr><td><strong>{{ s.business_name }}</strong></td><td>{{ s.business_details }}</td><td>{{ s.name }}</td><td>{{ s.email }}</td><td>{{ s.created_at[:10] }}</td>
+    <td>{% if s.match_percent is not none %}{{ '%d'|format(s.match_percent) }}%{% else %}—{% endif %}</td>
+    <td>{% if s.verification_outcome %}{{ status_badge(s.verification_outcome) }}{% else %}—{% endif %}</td>
+    <td>{% if s.gst_status and s.gst_status != 'not_provided' %}{{ status_badge(s.gst_status) }}{% else %}<span class="muted">—</span>{% endif %}</td><td>{{ status_badge(s.verification_status) }}{% if s.admin_decision == 'auto_approve' %} <span class="muted">auto</span>{% elif s.admin_decision == 'auto_reject' %} <span class="muted">auto</span>{% endif %}</td>
+    <td><a class="btn btn-outline-blue btn-sm" href="{{ url_for('admin.seller_review', pid=s.id) }}">Open</a></td></tr>{% endfor %}</tbody></table></div>
+  {% else %}<p class="muted">No sellers match these filters.</p>{% endif %}</div>
+{% endblock %}

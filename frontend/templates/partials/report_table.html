@@ -1,0 +1,18 @@
+{# Field-level verification table. Expects: report (dict), show_admin (bool) #}
+{% from "partials/macros.html" import status_badge %}
+<div class="table-wrap"><table class="report-table">
+  <thead><tr><th>Check</th><th>Field</th><th>Entered</th><th>Found in document</th><th>Result</th><th>Confidence</th><th>Explanation</th></tr></thead>
+  <tbody>
+  {% for f in report.fields %}
+    <tr class="row-{{ f.status }}">
+      <td>{{ f.scope }}{% if not f.required %} <span class="muted">(optional)</span>{% endif %}</td>
+      <td>{{ f.label }}</td>
+      <td>{{ f.entered if f.entered else '—' }}</td>
+      <td>{{ f.extracted if f.extracted else '—' }}</td>
+      <td>{{ status_badge(f.status) }}</td>
+      <td>{% if f.confidence is not none %}{{ '%d'|format(f.confidence * 100) }}%{% else %}—{% endif %}</td>
+      <td>{{ f.explanation }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>

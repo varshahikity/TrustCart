@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import status_badge, csrf, icon %}
+{% block title %}Verification result{% endblock %}
+{% block content %}
+<section class="section tight"><div class="wrap narrow">
+{% if state == 'unknown' %}
+  <div class="result result-bad" role="alert"><h1 class="h1-sm">Code not recognised</h1><p>This QR code is not linked to any {{ brand }} order. Do not rely on this package's label. If you received this package, you can report it to support.</p></div>
+  <div class="actions"><a class="btn btn-primary" href="{{ url_for('verification.scanner') }}">Scan another code</a>
+    <a class="btn btn-outline-blue" href="{{ url_for('verification.issue_new', issue='code_not_recognised', detail=issue_detail) }}">Report this wrong or misleading code</a></div>
+{% elif state == 'not_yours' %}
+  <div class="result result-bad" role="alert"><h1 class="h1-sm">This code belongs to a different account</h1><p>For privacy, order details are only shown to the customer who placed the order. Sign in with the account used for this order.</p></div>
+  <div class="actions"><a class="btn btn-primary" href="{{ url_for('verification.scanner') }}">Back to Verify Order</a>
+    <a class="btn btn-outline-blue" href="{{ url_for('verification.issue_new', issue='belongs_to_other', detail=issue_detail) }}">Report this issue</a></div>
+{% elif state == 'revoked' %}
+  <div class="result result-bad" role="alert"><h1 class="h1-sm">This code is no longer valid</h1>
+    <p>The order {{ o.public_id }} was cancelled or its QR code was revoked{% if t.revoked_reason %} ({{ t.revoked_reason }}){% endif %}. Do not accept a package with this label without contacting the seller.</p></div>
+  <div class="actions"><a class="btn btn-primary" href="{{ url_for('verification.scanner') }}">Back to Verify Order</a>
+    <a class="btn btn-outline-blue" href="{{ url_for('verification.issue_new', issue='misleading_label', detail=issue_detail) }}">Report this label</a></div>
+{% elif state == 'not_ready' %}
+  <div class="result result-warn"><h1 class="h1-sm">Verification isn't available yet</h1><p>Order {{ o.public_id }} has not been marked as packed, so this code cannot be verified yet.</p></div>
+{% else %}
+  <div class="result result-ok" data-reveal><span class="check">{{ icon('check', 28) }}</span><div><h1 class="h1-sm">Code verified</h1>
+    <p>This package is linked to order <strong>{{ o.public_id }}</strong> on {{ brand }}. Check the details below against what you received.</p></div></div>
+  <div class="card" style="margin-top:1.1rem" data-reveal><h2>Order record</h2>
+    <dl class="facts" style="margin-inline:1.35rem">
+      <dt>Order reference</dt><dd><strong>{{ o.public_id }}</strong></dd>
+      <dt>Order status</dt><dd>{{ status_badge(o.status) }}</dd>
+      <dt>Packing</dt><dd>Completed {{ (o.packed_at or '')[:16] }}</dd>
+      <dt>Seller</dt><dd>{{ o.business_name }} {{ status_badge(o.verification_status) }}</dd>
+      <dt>Verified at</dt><dd>{{ now[:16] }} UTC</dd></dl>
+    <div class="table-wrap"><table><thead><tr><th>Product</th><th>Quantity</th></tr></thead><tbody>{% for i in items %}<tr><td>{{ i.product_name }}</td><td>{{ i.quantity }}</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="card" style="margin-top:1rem" data-reveal><h2>What this does and does not tell you</h2>
+    <ul class="plain-list"><li><strong>Seller check:</strong> the seller's documents were reviewed and approved by an administrator.</li>
+      <li><strong>Order check:</strong> this code maps to the order record above.</li>
+      <li><strong>Product authenticity:</strong> not verified. Only you can compare the physical items with the list above.</li></ul></div>
+  {% if is_owner %}
+    <div class="actions">
+      {% if can_confirm %}<form method="post" action="{{ url_for('verification.confirm', token=token) }}" data-confirm="Confirm that the package matches this order?">{{ csrf() }}<button class="btn btn-amber" type="submit">It matches: confirm received</button></form>
+      {% elif already_confirmed %}<span class="badge badge-approved">You confirmed this order</span>{% endif %}
+      {% if open_report %}<a class="btn btn-outline-blue" href="{{ url_for('verification.report_detail', report_id=open_report.id) }}">View your open report</a>
+      {% else %}<a class="btn btn-outline-blue" href="{{ url_for('verification.report_new', public_id=o.public_id) }}">Report a mismatch</a>{% endif %}
+    </div>
+  {% else %}<p class="note">You are viewing this order's verification as {{ g.user.role }} (read-only).</p>{% endif %}
+{% endif %}
+</div></section>
+{% endblock %}

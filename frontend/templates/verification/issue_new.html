@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf %}
+{% block title %}Report a QR problem{% endblock %}
+{% block breadcrumbs %}<nav class="wrap crumbs" aria-label="Breadcrumb"><a href="{{ url_for('verification.scanner') }}">Verify Order</a> / Report a QR problem</nav>{% endblock %}
+{% block content %}
+<section class="section tight"><div class="wrap narrow">
+  <h1 class="h1-sm">Report a wrong or misleading QR code</h1>
+  <p class="muted">Use this if the package has no QR code, the code will not scan, it opens another website, or the label looks fake. An administrator reviews every report. A report is not proof of wrongdoing.</p>
+  <form method="post" enctype="multipart/form-data" class="card form-card" novalidate>
+    {{ csrf() }}<input type="hidden" name="scan_detail" value="{{ values.get('scan_detail', '') }}">
+    <div class="field {% if errors.issue_type %}has-error{% endif %}"><label for="issue_type">What went wrong?</label>
+      <select id="issue_type" name="issue_type" required><option value="">Choose one</option>
+        {% for k, v in types %}<option value="{{ k }}" {% if values.get('issue_type') == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+      {% if errors.issue_type %}<small class="error">{{ errors.issue_type }}</small>{% endif %}</div>
+    <div class="field {% if errors.description %}has-error{% endif %}"><label for="description">Describe what you saw</label>
+      <textarea id="description" name="description" rows="5" required>{{ values.get('description', '') }}</textarea>
+      {% if errors.description %}<small class="error">{{ errors.description }}</small>{% endif %}</div>
+    <div class="field {% if errors.order_ref %}has-error{% endif %}"><label for="order_ref">Order reference (optional)</label>
+      <input id="order_ref" name="order_ref" value="{{ values.get('order_ref', '') }}" placeholder="TC-20260101-ABC123">
+      {% if errors.order_ref %}<small class="error">{{ errors.order_ref }}</small>{% else %}<small class="hint">Only orders on your own account can be linked.</small>{% endif %}</div>
+    <div class="upload-dropzone {% if errors.photo %}has-error{% endif %}"><label for="photo">Photo of the label or package (optional, JPG or PNG)</label>
+      <input id="photo" name="photo" type="file" accept=".jpg,.jpeg,.png">{% if errors.photo %}<small class="error">{{ errors.photo }}</small>{% else %}<small class="hint" data-file-name>Optional photo of the parcel or QR label.</small>{% endif %}</div>
+    {% if values.get('scan_detail') %}<p class="muted" style="margin-top:.85rem">What the scanner saw: {{ values.get('scan_detail') }}</p>{% endif %}
+    <button class="btn btn-amber btn-block" style="margin-top:1.1rem" type="submit">Submit report</button>
+  </form>
+</div></section>
+{% endblock %}

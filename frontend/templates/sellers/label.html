@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Package label {{ o.public_id }}{% endblock %}
+{% block content %}
+<section class="section tight"><div class="wrap narrow">
+  <div class="no-print">
+    <h1 class="h1-sm">Package label</h1>
+    <p>Print this label and attach it to the package. The customer scans the QR code to check the order.</p>
+    <div class="actions">
+      <button class="btn btn-amber" type="button" onclick="window.print()">Print label</button>
+      <a class="btn btn-outline-blue" href="{{ url_for('sellers.order_detail', public_id=o.public_id) }}">Back to order</a>
+    </div>
+  </div>
+  <div class="label-sheet">
+    <div class="label-head"><strong>{{ brand }}</strong><span>Verified-order package label</span></div>
+    <div class="label-body">
+      <img src="{{ url_for('sellers.order_qr', public_id=o.public_id) }}" alt="QR code for order {{ o.public_id }}" width="220" height="220">
+      <dl><dt>Order</dt><dd>{{ o.public_id }}</dd><dt>Sold by</dt><dd>{{ seller.business_name }}</dd>
+        <dt>Items</dt><dd>{% for i in items %}{{ i.quantity }} &times; {{ i.product_name }}{% if not loop.last %}<br>{% endif %}{% endfor %}</dd>
+        <dt>Packed</dt><dd>{{ (o.packed_at or '')[:16] }}</dd></dl>
+    </div>
+    <p class="label-foot">Scan with the {{ brand }} Verify Order page. This code links the package to its recorded order; it does not prove the product itself is genuine.</p>
+    {% if not token.active %}<p class="label-void">VOID: this QR code was revoked.</p>{% endif %}
+  </div>
+</div></section>
+{% endblock %}

@@ -11,3 +11,4 @@ uploads/*/*
 !uploads/*/.gitkeep
 .pytest_cache/
 .vscode/
+*.exe

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import status_badge %}
+{% block title %}My orders{% endblock %}
+{% block content %}
+<section class="section tight"><div class="wrap">
+  <h1 class="h1-sm">My orders</h1>
+  {% if rows %}<div class="card"><div class="table-wrap"><table>
+    <thead><tr><th>Order</th><th>Placed</th><th>Seller</th><th>Items</th><th>Total</th><th>Status</th></tr></thead>
+    <tbody>{% for o in rows %}<tr><td><a href="{{ url_for('orders.order_detail', public_id=o.public_id) }}"><strong>{{ o.public_id }}</strong></a></td><td>{{ o.created_at[:10] }}</td><td>{{ o.business_name }}</td><td>{{ o.lines }}</td><td><strong>{{ o.total_amount|inr }}</strong></td><td>{{ status_badge(o.status) }}</td></tr>{% endfor %}</tbody>
+  </table></div></div>
+  {% else %}<div class="empty"><p>You have no orders yet. <a href="{{ url_for('products.catalogue') }}">Browse products</a>.</p></div>{% endif %}
+</div></section>
+{% endblock %}

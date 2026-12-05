@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import status_badge, icon %}
+{% block title %}Seller dashboard{% endblock %}
+{% block content %}
+{% if refresh %}<script>setTimeout(function () { location.reload(); }, 4000);</script>{% endif %}
+<section class="section tight"><div class="wrap">
+  <span class="pill">{{ icon('store', 15) }} Seller portal</span>
+  <h1 class="h1-sm">{{ profile.business_name }}</h1>
+  <p class="muted">Seller dashboard for {{ g.user.name }}</p>
+  {% set s = profile.verification_status %}
+  <ol class="progress" aria-label="Verification progress">
+    {% for key, label in steps %}<li class="{{ 'done' if loop.index0 < step else ('current' if loop.index0 == step else '') }}">{{ label }}</li>{% endfor %}
+  </ol>
+  <div class="grid-4 stats-row">
+    <div class="card stat" data-reveal><span class="stat-label">Verification status</span><div class="stat-big">{{ status_badge(s) }}</div></div>
+    <div class="card stat" data-reveal><span class="stat-label">Document match score</span><div class="stat-num">{% if profile.match_percent is not none %}{{ '%d'|format(profile.match_percent) }}%{% else %}—{% endif %}</div>
+      <span class="muted">75%+ approved &middot; 61–74% manual review &middot; 60% or less rejected</span></div>
+    <div class="card stat" data-reveal><span class="stat-label">Products</span><div class="stat-num">{{ product_count }}</div><span class="muted">{{ stock_total }} units in stock</span></div>
+    <div class="card stat" data-reveal><span class="stat-label">Orders to pack</span><div class="stat-num">{{ to_pack }}</div><span class="muted">{{ packed }} packed</span></div>
+    <div class="card stat" data-reveal><span class="stat-label">Open mismatch reports</span><div class="stat-num">{{ open_reports }}</div></div>
+  </div>
+
+  <div class="note-box {{ 'note-green' if s == 'approved' else 'note-blue' }}" style="margin-top:1.5rem">
+    {% if s == 'pending' %}<strong>Application received.</strong><p>Your documents are queued for checking. This page updates automatically.</p>
+    {% elif s == 'processing' %}<strong>Checking your documents now.</strong><p>We are reading the documents and comparing them with your form. This usually takes under a minute.</p>
+    {% elif s == 'review_required' %}<strong>An administrator will verify your details manually.</strong>
+      <p>Your documents matched your form at {{ '%d'|format(profile.match_percent or 0) }}%, which is not high enough for automatic approval{% if report and report.decision.blockers %} ({{ report.decision.blockers|join('; ') }}){% endif %}. You can't list products until an administrator approves you.</p>
+    {% elif s == 'approved' %}<strong>You're approved{% if profile.admin_decision == 'auto_approve' %} automatically (match {{ '%d'|format(profile.match_percent or 0) }}%){% endif %}.</strong><p>You can now manage products and process orders.</p>
+      <div class="actions"><a class="btn btn-amber" href="{{ url_for('sellers.products') }}">Manage products</a> <a class="btn btn-outline-blue" href="{{ url_for('sellers.orders') }}">Orders &amp; Packing</a></div>
+    {% elif s == 'rejected' %}<strong>Your application was rejected{% if profile.admin_decision == 'auto_reject' %} by the automatic check{% endif %}.</strong><p>{{ profile.decision_reason }}</p>
+      {% if can_resubmit %}<div class="actions"><a class="btn btn-amber" href="{{ url_for('sellers.resubmit') }}">Update details and resubmit</a></div>{% endif %}
+    {% elif s == 'corrections_requested' %}<strong>The administrator asked for corrections.</strong><p>{{ profile.decision_reason }}</p>
+      <div class="actions"><a class="btn btn-amber" href="{{ url_for('sellers.resubmit') }}">Update details and resubmit</a></div>
+    {% elif s == 'suspended' %}<strong>Your seller account is suspended.</strong><p>{{ profile.decision_reason }}</p>{% endif %}
+  </div>
+
+  {% if report and s not in ('processing',) %}
+  <div class="card" style="margin-top:1.5rem" data-reveal>
+    <h2>Document check results</h2>
+    <p style="margin-inline:1.35rem">Automated outcome: {{ status_badge(report.outcome) }} <span class="muted">Match score {{ '%d'|format(report.match_percent) }}%.</span></p>
+    <p style="margin-inline:1.35rem">{{ report.summary }}</p>
+    {% for w in report.warnings %}<p class="error" style="margin-inline:1.35rem">{{ w }}</p>{% endfor %}
+    {% set report = report %}{% include "partials/report_table.html" %}
+  </div>
+  {% endif %}
+
+  {% if gst_report and gst_report.applicable %}
+  <div class="card" style="margin-top:1.5rem" data-reveal><h2>GST registration check</h2>
+    <p class="muted" style="margin-inline:1.35rem">This check is advisory. It helps the administrator and does not approve or reject you by itself.</p>
+    {% set admin = false %}{% include "partials/gst_report.html" %}
+  </div>
+  {% endif %}
+
+  <div class="two-col-admin" style="margin-top:1.5rem">
+    <div class="card"><h2>Submitted documents</h2>
+      {% if docs %}<div class="table-wrap"><table><thead><tr><th>Document</th><th>File</th><th>Read</th><th>Uploaded</th></tr></thead><tbody>
+        {% for d in docs %}<tr><td>{{ labels.get(d.category, d.category) }}</td><td>{{ d.original_name }}</td><td>{{ status_badge({'done':'match','unreadable':'unreadable','failed':'mismatch','unsupported':'mismatch','pending':'pending'}[d.ocr_status]) }}</td><td>{{ d.uploaded_at[:16] }}</td></tr>{% endfor %}
+      </tbody></table></div>{% else %}<p class="muted">No documents on file.</p>{% endif %}
+      {% if previous %}<p class="muted" style="margin-inline:1.35rem">{{ previous|length }} earlier file(s) were replaced by your resubmission and are kept for the record.</p>{% endif %}</div>
+    <div class="card"><h2>Verification attempts</h2>
+      {% if runs %}<div class="table-wrap"><table><thead><tr><th>#</th><th>When</th><th>Type</th><th>Result</th></tr></thead><tbody>
+        {% for r in runs %}<tr><td>{{ r.attempt }}</td><td>{{ r.started_at[:16] }}</td><td>{{ r.trigger.replace('_', ' ') }}</td>
+          <td>{% if r.status == 'completed' %}{{ status_badge(r.outcome) }}{% elif r.status == 'running' %}Running…{% else %}Failed (can be retried){% endif %}</td></tr>{% endfor %}
+      </tbody></table></div>{% else %}<p class="muted">No attempts yet.</p>{% endif %}</div>
+  </div>
+</div></section>
+{% endblock %}

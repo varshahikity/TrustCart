@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import icon, csrf %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+{% set ep = request.endpoint or '' %}
+<div class="admin-shell">
+  <aside class="admin-side" aria-label="Admin navigation">
+    {% include "partials/logo.html" %}
+    <p class="side-label">Administrator</p>
+    <nav>
+      <a href="{{ url_for('admin.dashboard') }}" {% if ep == 'admin.dashboard' %}aria-current="page"{% endif %}>{{ icon('grid', 18) }} Dashboard</a>
+      <a href="{{ url_for('admin.sellers') }}" {% if ep in ('admin.sellers', 'admin.seller_review') %}aria-current="page"{% endif %}>{{ icon('shield', 18) }} Seller verification</a>
+      <a href="{{ url_for('admin.products') }}" {% if ep == 'admin.products' %}aria-current="page"{% endif %}>{{ icon('tag', 18) }} Products</a>
+      <a href="{{ url_for('admin.orders') }}" {% if ep in ('admin.orders', 'admin.order_detail') %}aria-current="page"{% endif %}>{{ icon('box', 18) }} Orders</a>
+      <a href="{{ url_for('admin.events') }}" {% if ep == 'admin.events' %}aria-current="page"{% endif %}>{{ icon('qr', 18) }} QR events</a>
+      <a href="{{ url_for('admin.reports') }}" {% if ep in ('admin.reports', 'admin.report_detail') %}aria-current="page"{% endif %}>{{ icon('flag', 18) }} Mismatch reports</a>
+      <a href="{{ url_for('admin.qr_issues') }}" {% if ep in ('admin.qr_issues', 'admin.qr_issue_detail') %}aria-current="page"{% endif %}>{{ icon('qr', 18) }} QR problem reports</a>
+      <a href="{{ url_for('admin.audit_log') }}" {% if ep == 'admin.audit_log' %}aria-current="page"{% endif %}>{{ icon('log', 18) }} Audit log</a>
+    </nav>
+    <div class="side-foot">
+      <p>{{ g.user.name }}</p>
+      <a href="{{ url_for('main.home') }}">View site &rarr;</a>
+      <form method="post" action="{{ url_for('auth.logout') }}">{{ csrf() }}<button class="btn btn-amber btn-sm btn-block" type="submit">Log out</button></form>
+    </div>
+  </aside>
+  <div class="admin-main">
+    {% block admin_content %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

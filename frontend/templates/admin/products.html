@@ -1,0 +1,18 @@
+{% extends "admin/base_admin.html" %}
+{% from "partials/macros.html" import status_badge, csrf %}
+{% block title %}Products{% endblock %}
+{% block admin_content %}
+<h1 class="h1-sm">Products</h1>
+<form class="toolbar" method="get">
+  <input type="search" name="q" value="{{ f.q }}" placeholder="Search by name" aria-label="Search products">
+  <select name="category" aria-label="Category"><option value="">All categories</option>{% for c in cats %}<option {% if c == f.category %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+  <select name="seller" aria-label="Seller"><option value="">All sellers</option>{% for s in sellers %}<option value="{{ s.id }}" {% if s.id == f.seller %}selected{% endif %}>{{ s.business_name }}</option>{% endfor %}</select>
+  <select name="status" aria-label="Status"><option value="">Any status</option><option value="active" {% if f.status == 'active' %}selected{% endif %}>Active</option><option value="inactive" {% if f.status == 'inactive' %}selected{% endif %}>Inactive</option></select>
+  <button class="btn btn-primary btn-sm" type="submit">Filter</button>
+</form>
+<div class="card">{% if rows %}<div class="table-wrap"><table>
+  <thead><tr><th>Product</th><th>Seller</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for p in rows %}<tr><td><strong>{{ p.name }}</strong></td><td>{{ p.business_name }} {{ status_badge(p.verification_status) }}</td><td>{{ p.category }}</td><td>{{ p.price|inr }}</td><td>{{ p.stock }}</td><td>{{ status_badge(p.status) }}</td>
+    <td><form method="post" action="{{ url_for('admin.product_toggle', product_id=p.id) }}" data-confirm="Change this product's listing status?">{{ csrf() }}<button class="btn btn-outline-blue btn-sm" type="submit">{{ 'Disable' if p.status == 'active' else 'Reactivate' }}</button></form></td></tr>{% endfor %}</tbody></table></div>
+  {% else %}<p class="muted">No products match.</p>{% endif %}</div>
+{% endblock %}

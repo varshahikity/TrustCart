@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, icon, cat_icon %}
+{% block title %}Your cart{% endblock %}
+{% block breadcrumbs %}<nav class="wrap crumbs" aria-label="Breadcrumb"><a href="{{ url_for('main.home') }}">Home</a> / Cart</nav>{% endblock %}
+{% block content %}
+<section class="section tight"><div class="wrap">
+  <h1 class="h1-sm">Your cart</h1>
+  {% if lines %}
+  <div class="cart-grid">
+    <div class="card"><div class="table-wrap"><table>
+      <thead><tr><th>Product</th><th>Price</th><th>Quantity</th><th>Subtotal</th><th></th></tr></thead>
+      <tbody>{% for l in lines %}<tr>
+        <td><a href="{{ url_for('products.detail', product_id=l.product_id) }}"><strong>{{ l.name }}</strong></a><br><span class="muted">Sold by {{ l.business_name }}</span>
+          {% if l.problem %}<br><span class="error">{{ l.problem }}</span>{% endif %}</td>
+        <td>{{ l.price|inr }}</td>
+        <td><form method="post" action="{{ url_for('orders.cart_update') }}" class="inline-form">{{ csrf() }}<input type="hidden" name="cart_id" value="{{ l.cart_id }}">
+          <input class="qty" type="number" name="quantity" min="0" max="{{ max_qty }}" value="{{ l.quantity }}" aria-label="Quantity for {{ l.name }}"><button class="btn btn-outline-blue btn-sm" type="submit">Update</button></form></td>
+        <td><strong>{{ l.subtotal|inr }}</strong></td>
+        <td><form method="post" action="{{ url_for('orders.cart_remove') }}" class="inline-form">{{ csrf() }}<input type="hidden" name="cart_id" value="{{ l.cart_id }}"><button class="btn btn-ghost btn-sm" type="submit">Remove</button></form></td>
+      </tr>{% endfor %}</tbody></table></div></div>
+    <aside class="card summary"><h2>Order summary</h2>
+      <p class="sum-row"><span>Total</span><strong>{{ total|inr }}</strong></p>
+      <p class="muted">Cash on delivery (demo). No payment is taken.</p>
+      {% if blocked %}<p class="error">Fix the items marked above before checking out.</p>
+      {% else %}<a class="btn btn-amber btn-block" href="{{ url_for('orders.checkout') }}">Checkout {{ icon('arrow-right', 16) }}</a>{% endif %}
+      <a class="btn btn-ghost btn-block" href="{{ url_for('products.catalogue') }}">Keep shopping</a></aside>
+  </div>
+  {% else %}<div class="empty"><p>Your cart is empty. <a href="{{ url_for('products.catalogue') }}">Browse products</a>.</p></div>{% endif %}
+</div></section>
+{% endblock %}
