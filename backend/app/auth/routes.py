@@ -1,8 +1,10 @@
+import os
 import re
 
 import click
 from flask import (Blueprint, current_app, flash, g, redirect, render_template,
                    request, session, url_for)
+from flask.cli import with_appcontext
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -216,6 +218,7 @@ def register():
 
 # ---- CLI: create the first administrator (never through a public form) ----
 @click.command("create-admin")
+@with_appcontext
 @click.option("--name", prompt=True)
 @click.option("--email", prompt=True)
 @click.password_option()
@@ -230,5 +233,28 @@ def create_admin_command(name, email, password):
         raise click.ClickException("That email already exists.")
     db.execute("INSERT INTO users (name,email,password_hash,role) VALUES (?,?,?,'admin')",
                (name.strip(), email, generate_password_hash(password)))
+    db.commit()
+    click.echo(f"Administrator {email} created. Sign in at /admin/login")
+
+
+@click.command("bootstrap-admin")
+@with_appcontext
+def bootstrap_admin_command():
+    """Idempotently create an administrator from ADMIN_EMAIL / ADMIN_PASSWORD env vars."""
+    email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
+    password = os.environ.get("ADMIN_PASSWORD", "")
+    name = os.environ.get("ADMIN_NAME", "TrustCart Admin").strip() or "TrustCart Admin"
+    if not email or not password:
+        click.echo("ADMIN_EMAIL or ADMIN_PASSWORD not set; skipping admin bootstrap.")
+        return
+    err = validate_password(password)
+    if err:
+        raise click.ClickException(err)
+    db = get_db()
+    if email_taken(email):
+        click.echo(f"Administrator {email} already exists; skipping.")
+        return
+    db.execute("INSERT INTO users (name,email,password_hash,role) VALUES (?,?,?,'admin')",
+               (name, email, generate_password_hash(password)))
     db.commit()
     click.echo(f"Administrator {email} created. Sign in at /admin/login")

@@ -1,21 +1,16 @@
 {% extends "base.html" %}
-{% from "partials/macros.html" import cat_icon, icon %}
+{% from "partials/macros.html" import icon, category_split_card %}
 {% block title %}Categories{% endblock %}
 {% block breadcrumbs %}<nav class="wrap crumbs" aria-label="Breadcrumb"><a href="{{ url_for('main.home') }}">Home</a> / Categories</nav>{% endblock %}
 {% block content %}
-<section class="section tight">
+<section class="section tight section-editorial">
   <div class="wrap">
     <span class="pill">{{ icon('grid', 16) }} Marketplace catalogue</span>
-    <h1 class="h1-sm">Shop by category</h1>
-    <p class="muted-lg">Browse products from approved sellers.</p>
-    <div class="grid-3">
+    <h1 class="h1-sm">Shop by Category</h1>
+    <p class="muted-lg">Discover top categories and find what you love.</p>
+    <div class="cat-split-grid">
       {% for c in categories %}
-      <a class="card cat-card" data-reveal href="{{ url_for('products.catalogue', category=c.name) }}">
-        <span class="ic">{{ cat_icon(c.name) }}</span>
-        <h3>{{ c.name }}</h3>
-        <p>{{ c.description }}</p>
-        <span class="badge">{{ c.n }} product{{ '' if c.n == 1 else 's' }}</span>
-      </a>
+      {{ category_split_card(c) }}
       {% endfor %}
     </div>
   </div>

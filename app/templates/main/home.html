@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/macros.html" import product_card, icon, cat_icon %}
+{% from "partials/macros.html" import product_card, icon, workflow_illus, category_split_card %}
 {% block title %}Shop with confidence{% endblock %}
 {% block content %}
 <section class="hero">
@@ -58,44 +58,50 @@
   </div>
 </section>
 
-<section class="section">
+<section class="section section-editorial section-workflow">
   <div class="wrap">
     <div class="center" data-reveal>
       <span class="kicker">HOW IT WORKS</span>
       <h2>From seller review to a QR-checked delivery</h2>
-      <p class="muted-lg">Six steps connect the seller, the platform and the customer.</p>
+      <p class="muted-lg">A secure and transparent shopping experience, every step of the way.</p>
     </div>
-    <div class="grid-3">
-      {% for ic, t, d in [
-      ('store', 'Seller Registration', 'A business signs up and uploads its registration documents.'),
-      ('doc', 'Document Screening', 'OCR and rule checks flag missing or inconsistent details for the administrator.'),
-      ('tag', 'Product Listing', 'Only approved sellers can list products on the marketplace.'),
-      ('cart', 'Customer Orders', 'Shoppers buy from approved sellers.'),
-      ('box', 'Packing Checklist', 'The seller confirms each item before the QR code is generated.'),
-      ('qr', 'QR Verification', 'The customer scans the QR and confirms receipt or reports a mismatch.')] %}
-      <div class="card step" data-reveal><span class="ic {{ 'ic-amber' if loop.index is even }}">{{ icon(ic)
-          }}</span><span class="num">0{{ loop.index }}</span>
-        <h3>{{ t }}</h3>
-        <p>{{ d }}</p>
-      </div>
+    <ol class="hw-flow">
+      {% for kind, title, desc in [
+      ('registration', 'Seller Registration', 'Seller creates an account and uploads business registration documents.'),
+      ('screening', 'AI Document Screening', 'OCR and rule-based checks examine uploaded documents. Inconsistent details are flagged for admin review.'),
+      ('listing', 'Product Listing', 'Only approved sellers can list their products.'),
+      ('orders', 'Customer Orders', 'Customers browse and purchase products.'),
+      ('packing', 'Packing Checklist', 'Seller confirms items before generating the package QR code.'),
+      ('qr', 'QR Verification', 'Customer scans the QR code to verify the order and confirm receipt or report a mismatch.')] %}
+      <li class="hw-step" data-reveal>
+        <span class="hw-num" aria-hidden="true">{{ loop.index }}</span>
+        <div class="card hw-card">
+          {{ workflow_illus(kind) }}
+          <h3>{{ title }}</h3>
+          <p>{{ desc }}</p>
+        </div>
+        {% if not loop.last %}
+        <span class="hw-arrow" aria-hidden="true">&rarr;</span>
+        {% endif %}
+      </li>
       {% endfor %}
-    </div>
+    </ol>
   </div>
 </section>
 
-<section class="section section-alt">
+<section class="section section-alt section-editorial">
   <div class="wrap">
     <div class="section-head" data-reveal>
-      <div><span class="kicker">BROWSE</span>
-        <h2>Shop by category</h2>
+      <div>
+        <span class="kicker">CURATED MARKETPLACE</span>
+        <h2>Shop by Category</h2>
+        <p class="muted-lg" style="margin:.25rem 0 0">Discover top categories and find what you love.</p>
       </div>
-      <a class="btn btn-outline-blue btn-sm" href="{{ url_for('main.categories') }}">All categories</a>
+      <a class="btn btn-navy btn-sm" href="{{ url_for('main.categories') }}">All categories <span aria-hidden="true">&rarr;</span></a>
     </div>
-    <div class="cat-row">
-      {% for c in ['Electronics', 'Computer Accessories', 'Home & Kitchen', 'Fashion', 'Bags & Accessories', 'Books &
-      Stationery'] %}
-      <a class="cat-chip" data-reveal href="{{ url_for('products.catalogue', category=c) }}">{{ cat_icon(c) }}<span>{{ c
-          }}</span></a>
+    <div class="cat-split-grid">
+      {% for c in categories %}
+      {{ category_split_card(c) }}
       {% endfor %}
     </div>
     <div class="section-head" style="margin-top:2.8rem" data-reveal>

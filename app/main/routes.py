@@ -6,6 +6,16 @@ from app.db import get_db
 bp = Blueprint("main", __name__)
 
 
+def _category_counts(db):
+    return db.execute(
+        """SELECT c.name, c.slug, c.description,
+                  (SELECT COUNT(*) FROM products p JOIN seller_profiles s ON s.id=p.seller_id
+                   WHERE p.category=c.name AND p.status='active' AND p.stock>0
+                         AND s.verification_status='approved') AS n
+           FROM categories c ORDER BY c.name"""
+    ).fetchall()
+
+
 @bp.route("/")
 def home():
     db = get_db()
@@ -15,18 +25,12 @@ def home():
            WHERE p.status='active' AND p.stock > 0 AND s.verification_status='approved'
            ORDER BY p.created_at DESC, p.id DESC LIMIT 4"""
     ).fetchall()
-    return render_template("main/home.html", featured=featured)
+    return render_template("main/home.html", featured=featured, categories=_category_counts(db))
 
 
 @bp.route("/categories")
 def categories():
-    rows = get_db().execute(
-        """SELECT c.name, c.slug, c.description,
-                  (SELECT COUNT(*) FROM products p JOIN seller_profiles s ON s.id=p.seller_id
-                   WHERE p.category=c.name AND p.status='active' AND p.stock>0
-                         AND s.verification_status='approved') AS n
-           FROM categories c ORDER BY c.name""").fetchall()
-    return render_template("main/categories.html", categories=rows)
+    return render_template("main/categories.html", categories=_category_counts(get_db()))
 
 
 @bp.route("/about")

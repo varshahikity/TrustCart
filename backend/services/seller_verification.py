@@ -297,7 +297,7 @@ def execute_run(run_id):
         if len(set(hashes)) < len(hashes):
             dup.append("The same file was uploaded in more than one document slot.")
         if seller["registration_number"] and db.execute(
-                "SELECT 1 FROM seller_profiles WHERE registration_number=? COLLATE NOCASE AND id<>?",
+                "SELECT 1 FROM seller_profiles WHERE LOWER(registration_number)=LOWER(?) AND id<>?",
                 (seller["registration_number"], sid)).fetchone():
             dup.append("This registration number is already used by another seller account.")
 

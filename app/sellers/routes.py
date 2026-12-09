@@ -168,8 +168,8 @@ def dashboard():
     stats = db.execute("SELECT COUNT(*), COALESCE(SUM(stock),0) FROM products WHERE seller_id=?",
                        (profile["id"],)).fetchone()
     orders = db.execute("""SELECT
-        SUM(status IN ('placed','confirmed','packing')) AS to_pack,
-        SUM(status IN ('packing_completed','ready_for_delivery','delivered')) AS packed
+        SUM(CASE WHEN status IN ('placed','confirmed','packing') THEN 1 ELSE 0 END) AS to_pack,
+        SUM(CASE WHEN status IN ('packing_completed','ready_for_delivery','delivered') THEN 1 ELSE 0 END) AS packed
         FROM orders WHERE seller_id=?""", (profile["id"],)).fetchone()
     open_reports = db.execute("""SELECT COUNT(*) FROM mismatch_reports r JOIN orders o ON o.id=r.order_id
                                  WHERE o.seller_id=? AND r.status IN ('submitted','under_review')""",

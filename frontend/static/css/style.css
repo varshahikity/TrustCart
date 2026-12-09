@@ -210,6 +210,13 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .btn-xs { padding: .38rem .78rem; font-size: .82rem; border-radius: 8px; }
 .btn-block { width: 100%; margin-top: .5rem; }
 
+.btn-navy {
+  background: var(--navy);
+  color: var(--white);
+  box-shadow: 0 8px 18px -12px rgba(15, 41, 74, 0.7);
+}
+.btn-navy:hover { background: #0A1E38; color: var(--white); box-shadow: 0 12px 22px -12px rgba(15, 41, 74, 0.85); }
+
 .btn-primary {
   background: var(--blue);
   color: var(--white);
@@ -485,6 +492,172 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 .cat-card h3 { margin: 1rem 0 .25rem; }
 .cat-card p { color: var(--muted); font-size: .92rem; margin-bottom: .65rem; }
+
+/* Editorial Humanized Sections (Times New Roman Headings + Horizontal Workflow + Split Category Cards) */
+.section-editorial h1,
+.section-editorial h2,
+.hw-card h3,
+.cat-split-title {
+  font-family: "Times New Roman", Times, Georgia, serif;
+  letter-spacing: -0.01em;
+}
+.section-workflow { background: var(--bg); }
+.hw-flow {
+  list-style: none;
+  padding: 0;
+  margin: 2.2rem 0 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1.55rem;
+  align-items: stretch;
+}
+.hw-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+}
+.hw-num {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--navy);
+  color: var(--white);
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-size: .86rem;
+  display: grid;
+  place-items: center;
+  margin-bottom: .75rem;
+  border: 2px solid var(--surface-tint);
+  box-shadow: 0 4px 10px -4px rgba(15, 41, 74, 0.55);
+  flex: none;
+}
+.hw-card {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 1.25rem .95rem 1.35rem;
+  border-radius: 14px;
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.hw-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--blue);
+}
+.hw-illus {
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: .7rem;
+}
+.hw-card h3 {
+  font-size: 1.06rem;
+  line-height: 1.25;
+  color: var(--navy);
+  margin: 0 0 .45rem;
+}
+.hw-card p {
+  margin: 0;
+  font-size: .84rem;
+  line-height: 1.52;
+  color: var(--gray);
+}
+.hw-arrow {
+  position: absolute;
+  right: -1.16rem;
+  top: calc(50% + 1.15rem);
+  transform: translateY(-50%);
+  color: var(--blue);
+  font-size: 1.05rem;
+  font-weight: 700;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Split-Image Category Cards */
+.cat-split-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.35rem;
+  margin-top: 1.75rem;
+}
+.cat-split-card {
+  display: grid;
+  grid-template-columns: 1.08fr .92fr;
+  min-height: 222px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  text-decoration: none;
+  color: inherit;
+  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+}
+.cat-split-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--blue);
+}
+.cat-split-body {
+  padding: 1.25rem 1.05rem 1.25rem 1.3rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: .85rem;
+  min-width: 0;
+}
+.cat-count-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: .2rem .58rem;
+  border-radius: 999px;
+  background: var(--surface-tint);
+  color: var(--blue);
+  border: 1px solid var(--sky-line);
+  font-size: .74rem;
+  font-weight: 700;
+  margin-bottom: .48rem;
+}
+.cat-split-title {
+  font-size: 1.24rem;
+  line-height: 1.2;
+  color: var(--navy);
+  margin: 0 0 .35rem;
+}
+.cat-split-desc {
+  font-size: .86rem;
+  line-height: 1.48;
+  color: var(--muted);
+  margin: 0;
+}
+.cat-shop-btn {
+  align-self: flex-start;
+  padding: .46rem .92rem;
+  font-size: .84rem;
+}
+.cat-split-media {
+  position: relative;
+  background: #F1F5F9;
+  overflow: hidden;
+  height: 100%;
+  min-height: 210px;
+}
+.cat-split-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform .35s ease;
+}
+.cat-split-card:hover .cat-split-media img { transform: scale(1.06); }
 
 /* About / Navy Contrast & Notes */
 .about-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 3rem; align-items: start; }
@@ -1228,6 +1401,22 @@ tbody tr:hover { background: #F8FBFF; }
   .grid-4, .grid-3, .grid-2, .two { grid-template-columns: 1fr; }
   .cat-row { grid-template-columns: 1fr 1fr; }
   .admin-side nav { grid-template-columns: 1fr; }
+}
+@media (max-width: 1120px) {
+  .hw-flow { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.35rem 1.15rem; }
+  .hw-arrow { display: none; }
+  .cat-split-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .hw-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cat-split-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .hw-flow { grid-template-columns: 1fr; }
+}
+@media (max-width: 420px) {
+  .cat-split-card { grid-template-columns: 1fr; }
+  .cat-split-media { min-height: 170px; order: -1; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

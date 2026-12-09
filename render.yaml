@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: trustcart-ai
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m flask --app app init-db && python -m flask --app app seed-demo && python -m flask --app app seed-qr-demo && python -m flask --app app bootstrap-admin && gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: SECRET_KEY
+        generateValue: true
+      - key: BRAND_NAME
+        value: TrustCart
+      - key: SESSION_COOKIE_SECURE
+        value: "1"
+      - key: OCR_ENGINE
+        value: auto
+      - key: VERIFICATION_ASYNC
+        value: "true"
+      - key: GST_PROVIDER
+        value: manual
+      - key: DATABASE_URL
+        fromDatabase:
+          name: trustcart-db
+          property: connectionString
+
+databases:
+  - name: trustcart-db
+    databaseName: trustcart
+    user: trustcart
+    plan: free

@@ -2,6 +2,7 @@ import os
 
 from flask import Flask, render_template
 from flask_wtf.csrf import CSRFProtect
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import Config
 from app import db
@@ -26,7 +27,14 @@ def create_app(test_config=None):
     if test_config:
         app.config.update(test_config)
 
-    os.makedirs(os.path.dirname(app.config["DATABASE"]), exist_ok=True)
+    # Honour reverse-proxy headers (Render TLS proxy) for HTTPS URLs and client IP rate limiting.
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
+
+    if (os.environ.get("RENDER") or app.config.get("DATABASE_URL")) and app.config.get("SECRET_KEY") == "dev-only-secret-change-me":
+        app.logger.warning("SECRET_KEY is using the default dev value in production; set a strong SECRET_KEY env var.")
+
+    if not app.config.get("DATABASE_URL"):
+        os.makedirs(os.path.dirname(app.config["DATABASE"]), exist_ok=True)
     for sub in ("seller_documents", "product_images", "mismatch_evidence", "qr_codes"):
         os.makedirs(os.path.join(app.config["UPLOAD_FOLDER"], sub), exist_ok=True)
 
@@ -34,7 +42,7 @@ def create_app(test_config=None):
     db.init_app(app)
 
     from app.admin.routes import bp as admin_bp
-    from app.auth.routes import bp as auth_bp, create_admin_command
+    from app.auth.routes import bp as auth_bp, bootstrap_admin_command, create_admin_command
     from app.auth.utils import load_user
     from app.customers.routes import bp as customers_bp
     from app.main.routes import bp as main_bp
@@ -46,7 +54,12 @@ def create_app(test_config=None):
     for bp in (main_bp, products_bp, auth_bp, customers_bp, sellers_bp, orders_bp, verification_bp, admin_bp):
         app.register_blueprint(bp)
     app.cli.add_command(create_admin_command)
+    app.cli.add_command(bootstrap_admin_command)
     app.before_request(load_user)
+
+    @app.route("/healthz")
+    def healthz():
+        return {"status": "ok"}, 200
 
     @app.errorhandler(403)
     def forbidden(_e):
@@ -104,7 +117,7 @@ def create_app(test_config=None):
 
     @app.context_processor
     def inject_globals():
-        from flask import g, url_for
+        from flask import g
         from services.notifications import unread_count
         brand = app.config["BRAND_NAME"]
         a, b = (brand[:-4], brand[-4:]) if brand.lower().endswith("cart") and len(brand) > 4 else (brand, "")

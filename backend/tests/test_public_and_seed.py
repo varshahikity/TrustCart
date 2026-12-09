@@ -46,6 +46,12 @@ def test_catalogue_search_filter_and_categories(client):
     cats = client.get("/categories").data
     for c in (b"Electronics", b"Computer Accessories", b"Home &amp; Kitchen", b"Fashion", b"Books &amp; Stationery"):
         assert c in cats
+    for slug in ("bags-accessories", "books-stationery", "computer-accessories", "electronics", "fashion", "home-kitchen"):
+        assert client.get(f"/static/images/categories/{slug}.jpg").status_code == 200
+    home = client.get("/").data
+    assert b"From seller review to a QR-checked delivery" in home
+    assert b"Shop by Category" in home
+    assert b"Shop Now" in home
 
 
 def test_unapproved_or_inactive_products_hidden(client, app):

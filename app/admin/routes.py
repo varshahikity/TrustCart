@@ -56,9 +56,14 @@ def login():
         db = get_db()
         row = db.execute("SELECT * FROM users WHERE email=? AND role='admin'", (identifier,)).fetchone()
         if row is None and identifier and "@" not in identifier:
-            matches = db.execute("SELECT * FROM users WHERE LOWER(name)=? AND role='admin'", (identifier,)).fetchall()
-            if len(matches) == 1:
-                row = matches[0]
+            matches = db.execute(
+                "SELECT * FROM users WHERE LOWER(name)=? AND role='admin' AND status='active' ORDER BY id DESC",
+                (identifier,),
+            ).fetchall()
+            for candidate in matches:
+                if check_password_hash(candidate["password_hash"], password):
+                    row = candidate
+                    break
         if row is None or row["status"] != "active" or not check_password_hash(row["password_hash"], password):
             flash("Incorrect email or password.", "error")
         else:

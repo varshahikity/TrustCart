@@ -1,7 +1,7 @@
 """Order status rules, packing completion and QR issuing. All writes happen in one transaction."""
 import os
-import sqlite3
 
+from app.db import IntegrityError
 from services import qr_service
 from services.notifications import notify
 
@@ -107,7 +107,7 @@ def complete_packing(db, order_id, seller_profile_id, user_id, cfg):
                    (order_id, user_id, "qr_generated", "Package QR created after packing completed"))
         db.commit()
         return True
-    except sqlite3.IntegrityError:
+    except IntegrityError:
         db.rollback()
         return False
     except Exception:

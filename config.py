@@ -8,42 +8,51 @@ def _bool(name, default):
     return os.environ.get(name, str(default)).strip().lower() in ("1", "true", "yes", "on")
 
 
+def _database_url():
+    url = os.environ.get("DATABASE_URL", "").strip()
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
+    return url
+
+
+_APP_BASE = (os.environ.get("APP_BASE_URL") or os.environ.get("RENDER_EXTERNAL_URL") or "http://127.0.0.1:5000").strip().rstrip("/")
+_DEFAULT_SECURE_COOKIE = _APP_BASE.startswith("https://") or _bool("RENDER", False)
+
+
 class Config:
-    # ---- Secrets and identity (set real values in .env) ----
+    # ---- Secrets and identity (set real values in .env / Render env vars) ----
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-secret-change-me")
     BRAND_NAME = os.environ.get("BRAND_NAME", "TrustCart")
     # Used inside QR codes. Must be the address customers will actually open.
-    APP_BASE_URL = os.environ.get("APP_BASE_URL", "http://127.0.0.1:5000").rstrip("/")
+    APP_BASE_URL = _APP_BASE
 
     # ---- Storage ----
-    DATABASE = str(BASE_DIR / "instance" / "trustcart.db")
-    UPLOAD_FOLDER = str(BASE_DIR / "uploads")
+    DATABASE_URL = _database_url()
+    DATABASE = os.environ.get("DATABASE", str(BASE_DIR / "instance" / "trustcart.db"))
+    UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER", str(BASE_DIR / "uploads"))
     MAX_CONTENT_LENGTH = 24 * 1024 * 1024   # whole request
     MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_MB", "5")) * 1024 * 1024  # per file
 
     # ---- Sessions ----
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
-    SESSION_COOKIE_SECURE = _bool("SESSION_COOKIE_SECURE", False)  # True behind HTTPS
+    SESSION_COOKIE_SECURE = _bool("SESSION_COOKIE_SECURE", _DEFAULT_SECURE_COOKIE)
 
     # ---- Document verification ----
     OCR_ENGINE = os.environ.get("OCR_ENGINE", "auto")          # auto | rapidocr | tesseract
-    TESSERACT_CMD = os.environ.get("TESSERACT_CMD", "")         # e.g. C:\Program Files\Tesseract-OCR\tesseract.exe
+    TESSERACT_CMD = os.environ.get("TESSERACT_CMD", "")
     OCR_MIN_CONFIDENCE = float(os.environ.get("OCR_MIN_CONFIDENCE", "0.80"))
-    VERIFICATION_ASYNC = _bool("VERIFICATION_ASYNC", True)      # run OCR in a background thread
-    # Automatic decision on the overall match percentage (see README section 5)
-    AUTO_APPROVE_MIN_PERCENT = float(os.environ.get("AUTO_APPROVE_MIN_PERCENT", "75"))   # >= this: approved automatically
-    AUTO_REJECT_MAX_PERCENT = float(os.environ.get("AUTO_REJECT_MAX_PERCENT", "60"))     # <= this: rejected automatically
+    VERIFICATION_ASYNC = _bool("VERIFICATION_ASYNC", True)
+    AUTO_APPROVE_MIN_PERCENT = float(os.environ.get("AUTO_APPROVE_MIN_PERCENT", "75"))
+    AUTO_REJECT_MAX_PERCENT = float(os.environ.get("AUTO_REJECT_MAX_PERCENT", "60"))
 
     # ---- GST official record (Phase 1/2) ----
-    # manual: the administrator enters what they read on the official GST taxpayer search.
-    # api:    also allow a lookup through an authorised provider you have a key for (see README).
-    GST_PROVIDER = os.environ.get("GST_PROVIDER", "manual")                 # manual | api
-    GST_API_URL = os.environ.get("GST_API_URL", "")                         # must contain {gstin}
+    GST_PROVIDER = os.environ.get("GST_PROVIDER", "manual")
+    GST_API_URL = os.environ.get("GST_API_URL", "")
     GST_API_KEY = os.environ.get("GST_API_KEY", "")
     GST_API_KEY_HEADER = os.environ.get("GST_API_KEY_HEADER", "Authorization")
     GST_API_KEY_PREFIX = os.environ.get("GST_API_KEY_PREFIX", "Bearer ")
-    GST_API_FIELD_MAP = os.environ.get("GST_API_FIELD_MAP", "")             # JSON: our field -> path in the response
+    GST_API_FIELD_MAP = os.environ.get("GST_API_FIELD_MAP", "")
     GST_API_TIMEOUT = float(os.environ.get("GST_API_TIMEOUT", "10"))
     GST_PORTAL_URL = "https://services.gst.gov.in/services/quicklinks/searchtxp"
 

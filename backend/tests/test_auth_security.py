@@ -199,6 +199,32 @@ def test_admin_login_with_username_and_email(client):
     assert b"Incorrect email or password" in r.data
 
 
+def test_admin_login_duplicate_username_resolves_by_password(client, app):
+    from werkzeug.security import generate_password_hash
+    with app.app_context():
+        db = get_db()
+        db.execute(
+            "INSERT INTO users (name,email,password_hash,role) VALUES (?,?,?,'admin')",
+            ("SharedAdmin", "shared1@test.local", generate_password_hash("FirstPass1")),
+        )
+        db.execute(
+            "INSERT INTO users (name,email,password_hash,role) VALUES (?,?,?,'admin')",
+            ("SharedAdmin", "shared2@test.local", generate_password_hash("SecondPass2")),
+        )
+        db.commit()
+
+    r1 = client.post("/admin/login", data={"username": "SharedAdmin", "password": "FirstPass1"}, follow_redirects=True)
+    assert b"Dashboard" in r1.data
+    client.post("/logout")
+
+    r2 = client.post("/admin/login", data={"username": "sharedadmin", "password": "SecondPass2"}, follow_redirects=True)
+    assert b"Dashboard" in r2.data
+    client.post("/logout")
+
+    r_bad = client.post("/admin/login", data={"username": "SharedAdmin", "password": "WrongPass9"})
+    assert b"Incorrect email or password" in r_bad.data
+
+
 def test_forgot_and_reset_password_flow(client):
     # Wrong phone rejected
     r = client.post("/forgot-password", data={

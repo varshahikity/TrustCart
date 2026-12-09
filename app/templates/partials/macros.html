@@ -96,3 +96,74 @@
   {% if errors.get(name) %}<small class="error" id="e-{{ name }}">{{ errors[name] }}</small>{% endif %}
 </div>
 {% endmacro %}
+
+{% macro workflow_illus(kind) -%}
+<div class="hw-illus" aria-hidden="true">
+  {% if kind == 'registration' %}
+  <svg width="64" height="52" viewBox="0 0 64 52" fill="none">
+    <rect x="10" y="8" width="28" height="36" rx="4" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.8"/>
+    <path d="M16 17h16M16 23h12M16 29h9" stroke="#0F294A" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="44" cy="34" r="10" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.8"/>
+    <path d="M44 38v-8M40.5 33.5L44 30l3.5 3.5" stroke="#1D4ED8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  {% elif kind == 'screening' %}
+  <svg width="64" height="52" viewBox="0 0 64 52" fill="none">
+    <rect x="12" y="7" width="26" height="36" rx="4" fill="#EFF6FF" stroke="#0F294A" stroke-width="1.8"/>
+    <path d="M18 16h14M18 22h11M18 28h8" stroke="#64748B" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="42" cy="31" r="9" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+    <path d="M38.5 31l2.2 2.2 4.5-4.5" stroke="#1D4ED8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M48.5 37.5L54 43" stroke="#0F294A" stroke-width="2.4" stroke-linecap="round"/>
+  </svg>
+  {% elif kind == 'listing' %}
+  <svg width="64" height="52" viewBox="0 0 64 52" fill="none">
+    <path d="M12 18l3-8h34l3 8" fill="#EFF6FF" stroke="#0F294A" stroke-width="1.8" stroke-linejoin="round"/>
+    <rect x="14" y="18" width="36" height="25" rx="3" fill="#FFFFFF" stroke="#0F294A" stroke-width="1.8"/>
+    <rect x="20" y="25" width="12" height="10" rx="2" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.6"/>
+    <circle cx="43" cy="31" r="6" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.6"/>
+    <path d="M40.5 31l1.7 1.7 3.3-3.4" stroke="#1D4ED8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  {% elif kind == 'orders' %}
+  <svg width="64" height="52" viewBox="0 0 64 52" fill="none">
+    <path d="M10 13h6l4.5 21h23l4-14H19" stroke="#0F294A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="24" y="12" width="14" height="11" rx="2" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.7"/>
+    <circle cx="24" cy="41" r="3" fill="#1D4ED8"/>
+    <circle cx="41" cy="41" r="3" fill="#1D4ED8"/>
+  </svg>
+  {% elif kind == 'packing' %}
+  <svg width="64" height="52" viewBox="0 0 64 52" fill="none">
+    <path d="M14 18l18-8 18 8v18l-18 8-18-8V18z" fill="#EFF6FF" stroke="#0F294A" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M14 18l18 8 18-8M32 26v18" stroke="#0F294A" stroke-width="1.7" stroke-linejoin="round"/>
+    <circle cx="47" cy="36" r="8" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="1.8"/>
+    <path d="M43.8 36l2.1 2.1 4.2-4.2" stroke="#1D4ED8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  {% else %}
+  <svg width="64" height="52" viewBox="0 0 64 52" fill="none">
+    <rect x="20" y="6" width="24" height="40" rx="5" fill="#FFFFFF" stroke="#0F294A" stroke-width="2"/>
+    <rect x="24" y="13" width="16" height="24" rx="2" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5"/>
+    <rect x="27" y="17" width="4" height="4" fill="#0F294A"/>
+    <rect x="33" y="17" width="4" height="4" fill="#0F294A"/>
+    <rect x="27" y="23" width="4" height="4" fill="#0F294A"/>
+    <rect x="33" y="23" width="4" height="4" fill="#1D4ED8"/>
+    <path d="M29 41h6" stroke="#64748B" stroke-width="1.8" stroke-linecap="round"/>
+  </svg>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{% macro category_split_card(c) -%}
+<a class="card cat-split-card" data-reveal href="{{ url_for('products.catalogue', category=c.name) }}">
+  <div class="cat-split-body">
+    <div class="cat-split-top">
+      {% if c.n is defined %}
+      <span class="cat-count-pill">{{ c.n }} item{{ '' if c.n == 1 else 's' }}</span>
+      {% endif %}
+      <h3 class="cat-split-title">{{ c.name }}</h3>
+      <p class="cat-split-desc">{{ c.description }}</p>
+    </div>
+    <span class="btn btn-navy btn-sm cat-shop-btn">Shop Now <span aria-hidden="true">&rarr;</span></span>
+  </div>
+  <div class="cat-split-media">
+    <img src="{{ url_for('static', filename='images/categories/' ~ c.slug ~ '.jpg') }}" alt="{{ c.name }}" loading="lazy">
+  </div>
+</a>
+{%- endmacro %}
