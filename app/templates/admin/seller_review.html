@@ -23,7 +23,7 @@
         <textarea id="reason" name="reason" rows="3" placeholder="Required for reject, corrections and suspend, and for approving a non-matching result"></textarea></div>
       <div class="actions">
         {% if 'approve' in allowed %}<button class="btn btn-amber" name="action" value="approve" data-confirm="Approve this seller? They will be able to list products.">Approve seller</button>{% endif %}
-        {% if 'corrections' in allowed %}<button class="btn btn-outline-blue" name="action" value="corrections">Request corrections</button>{% endif %}
+        {% if 'corrections' in allowed %}<button class="btn btn-outline-blue" name="action" value="corrections">Request corrections (Action Required)</button>{% endif %}
         {% if 'reject' in allowed %}<button class="btn btn-danger" name="action" value="reject" data-confirm="Reject this application?">Reject application</button>{% endif %}
         {% if 'suspend' in allowed %}<button class="btn btn-danger" name="action" value="suspend" data-confirm="Suspend this seller? Their products will be hidden.">Suspend seller</button>{% endif %}
         {% if 'reactivate' in allowed %}<button class="btn btn-primary" name="action" value="reactivate">Reactivate seller</button>{% endif %}
@@ -33,6 +33,20 @@
 </div>
 
 <div class="card" style="margin-top:1.5rem"><h2>Verification report</h2>
+  {% if doc_issues %}
+  <div class="admin-doc-summary">
+    {% for k, item in doc_issues.items() %}
+    <div class="admin-doc-pill {{ 'is-mismatch' if item.status in ('action_required', 'review') else ('is-verified' if item.status == 'verified' else '') }}">
+      <strong>{{ item.label }}</strong>
+      {% if item.status == 'action_required' %}<span class="badge badge-rejected">Action Required</span>
+      {% elif item.status == 'review' %}<span class="badge badge-review_required">Review</span>
+      {% elif item.status == 'verified' %}<span class="badge badge-approved">Verified</span>
+      {% else %}<span class="badge badge-pending">Pending</span>{% endif %}
+      {% if item.reasons %}<div class="muted" style="font-size:.82rem;margin-top:.25rem">{{ item.reasons|join(' ') }}</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
   {% if report %}
     <p style="margin-inline:1.35rem">{{ status_badge(report.outcome) }} {{ status_badge(report.risk_level) }} &middot; match {{ '%.1f'|format(report.match_percent) }}% &middot; generated {{ report.generated_at.replace('T',' ') }}</p>
     <p style="margin-inline:1.35rem"><strong>Automatic decision:</strong> {{ report.decision.action.replace('_', ' ') }}. {{ report.decision.reason }}</p>
@@ -81,7 +95,7 @@
 <div class="card" style="margin-top:1.5rem"><h2>Documents and OCR extraction</h2>
   {% if docs %}<div class="table-wrap"><table><thead><tr><th>Document</th><th>File</th><th>Attempt</th><th>OCR</th><th>Engine</th><th>Confidence</th><th>Checks</th></tr></thead><tbody>
     {% for d in docs %}<tr class="{{ '' if d.is_current else 'row-old' }}"><td>{{ labels.get(d.category, d.category) }}{% if not d.is_current %} <span class="muted">(replaced)</span>{% endif %}</td>
-      <td><a href="{{ url_for('admin.document', doc_id=d.id) }}" target="_blank" rel="noopener">{{ d.original_name }}</a></td><td>{{ d.attempt }}</td>
+      <td><a href="{{ url_for('admin.document', doc_id=d.id) }}" target="_blank" rel="noopener">{{ d.original_name }}</a></td><td>{{ d.attempt }}{% if d.is_current and d.attempt > 1 %} <span class="badge badge-pending">Resubmitted</span>{% endif %}</td>
       <td>{{ status_badge({'done':'match','unreadable':'unreadable','failed':'mismatch','unsupported':'mismatch','pending':'pending'}[d.ocr_status]) }}</td>
       <td>{{ d.ocr_engine or '—' }}</td><td>{% if d.ocr_confidence is not none %}{{ '%d'|format(d.ocr_confidence * 100) }}%{% else %}—{% endif %}</td>
       <td>{% if duplicates.get(d.id) %}<span class="badge badge-rejected">Duplicate: also submitted by {{ duplicates[d.id]|join(', ') }}</span>{% else %}<span class="muted">No duplicate file</span>{% endif %}</td></tr>

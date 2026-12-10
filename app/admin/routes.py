@@ -11,17 +11,18 @@ from app.ratelimit import rate_limit
 from services import gst_ownership, gst_provider
 from services import order_workflow as wf
 from services.notifications import notify
-from services.seller_verification import CATEGORY_LABEL, start_verification
+from services.seller_verification import (CATEGORY_LABEL, start_verification,
+                                          summarize_doc_issues)
 from app.verification.routes import CATEGORY_LABEL as REPORT_CAT, ISSUE_LABEL, REPORT_STATUS_LABEL
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
-STATUS_FILTERS = ["pending", "processing", "review_required", "corrections_requested", "approved", "rejected", "suspended"]
+STATUS_FILTERS = ["action_required", "pending", "processing", "review_required", "corrections_requested", "approved", "rejected", "suspended"]
 # action -> (allowed current statuses, new status, reason always required)
 ACTIONS = {
-    "approve":     ({"pending", "review_required", "rejected"}, "approved", False),
+    "approve":     ({"pending", "review_required", "rejected", "corrections_requested"}, "approved", False),
     "reject":      ({"pending", "review_required", "corrections_requested"}, "rejected", True),
-    "corrections": ({"pending", "review_required"}, "corrections_requested", True),
+    "corrections": ({"pending", "review_required", "rejected"}, "corrections_requested", True),
     "suspend":     ({"approved"}, "suspended", True),
     "reactivate":  ({"suspended"}, "approved", False),
 }
@@ -86,6 +87,11 @@ def dashboard():
         "approved": one("SELECT COUNT(*) FROM seller_profiles WHERE verification_status='approved'"),
         "rejected": one("SELECT COUNT(*) FROM seller_profiles WHERE verification_status='rejected'"),
         "corrections": one("SELECT COUNT(*) FROM seller_profiles WHERE verification_status='corrections_requested'"),
+        "action_required": one("""SELECT COUNT(*) FROM seller_profiles WHERE verification_status='corrections_requested'
+                                  OR (verification_status='rejected' AND admin_decision='auto_reject')
+                                  OR (verification_status='review_required' AND (
+                                      verification_outcome IN ('mismatch_detected','expired_document','incomplete_documents','processing_failed')
+                                      OR gst_status IN ('identity_mismatch','invalid_gstin','registration_inactive','gstin_in_use')))"""),
         "failures": one("""SELECT COUNT(*) FROM seller_profiles s WHERE s.verification_outcome='processing_failed'
                            OR (SELECT r.status FROM verification_runs r WHERE r.seller_id=s.id ORDER BY r.id DESC LIMIT 1)='failed'"""),
         "products": one("SELECT COUNT(*) FROM products"),
@@ -120,7 +126,13 @@ def sellers():
     status = request.args.get("status", "")
     q = request.args.get("q", "").strip()
     where, params = [], []
-    if status in STATUS_FILTERS:
+    if status == "action_required":
+        where.append("""(s.verification_status='corrections_requested'
+                         OR (s.verification_status='rejected' AND s.admin_decision='auto_reject')
+                         OR (s.verification_status='review_required' AND (
+                             s.verification_outcome IN ('mismatch_detected','expired_document','incomplete_documents','processing_failed')
+                             OR s.gst_status IN ('identity_mismatch','invalid_gstin','registration_inactive','gstin_in_use'))))""")
+    elif status in STATUS_FILTERS:
         where.append("s.verification_status=?"); params.append(status)
     if q:
         where.append("(s.business_name LIKE ? OR u.name LIKE ? OR u.email LIKE ?)")
@@ -161,9 +173,11 @@ def seller_review(pid):
     st = seller["verification_status"]
     allowed = [a for a, (frm, _t, _r) in ACTIONS.items() if st in frm]
     gst_report, gst_row = gst_ownership.latest_report(db, pid)
+    doc_issues = summarize_doc_issues(seller, [d for d in docs if d["is_current"]], report, gst_report)
     gst_records = db.execute("""SELECT r.*, u.name AS entered_by_name FROM gst_official_records r LEFT JOIN users u ON u.id=r.entered_by
                                 WHERE r.seller_id=? ORDER BY r.id DESC LIMIT 10""", (pid,)).fetchall()
     return render_template("admin/seller_review.html", seller=seller, docs=docs, runs=runs, report=report,
+                           doc_issues=doc_issues,
                            gst_report=gst_report, gst_history=gst_ownership.history(db, pid), gst_records=gst_records,
                            gst_api=gst_provider.configured(current_app.config), gst_portal=current_app.config["GST_PORTAL_URL"],
                            gst_statuses=GST_RECORD_STATUSES,

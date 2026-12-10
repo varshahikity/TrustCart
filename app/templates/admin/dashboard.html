@@ -11,6 +11,7 @@
     ('Approved sellers', stats.approved, url_for('admin.sellers', status='approved')),
     ('Rejected applications', stats.rejected, url_for('admin.sellers', status='rejected')),
     ('Corrections requested', stats.corrections, url_for('admin.sellers', status='corrections_requested')),
+    ('Action required (seller)', stats.action_required, url_for('admin.sellers', status='action_required')),
     ('Verification failures', stats.failures, url_for('admin.sellers')),
     ('GST issues found', stats.gst_issues, url_for('admin.sellers')),
     ('GST checks awaiting a person', stats.gst_pending, url_for('admin.sellers')),

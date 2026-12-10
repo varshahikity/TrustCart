@@ -29,7 +29,117 @@ OUTCOME_RISK = {"matched": "low", "review_required": "needs_review", "expired_do
                 "mismatch_detected": "high"}
 SEVERITY = ["matched", "review_required", "expired_document", "mismatch_detected",
             "incomplete_documents", "processing_failed"]
+ACTION_REQUIRED_OUTCOMES = ("mismatch_detected", "expired_document", "incomplete_documents", "processing_failed")
+ACTION_REQUIRED_GST = ("identity_mismatch", "invalid_gstin", "registration_inactive", "gstin_in_use")
 STALE_MINUTES = 10
+
+
+def is_action_required(profile):
+    """True when the seller can edit details or re-upload documents to resolve a mismatch/rejection."""
+    if profile is None:
+        return False
+    st = profile["verification_status"]
+    if st == "corrections_requested":
+        return True
+    if st == "rejected" and profile["admin_decision"] == "auto_reject":
+        return True
+    if st == "review_required":
+        pct = profile["match_percent"]
+        return (
+            profile["verification_outcome"] in ACTION_REQUIRED_OUTCOMES
+            or profile["gst_status"] in ACTION_REQUIRED_GST
+            or (pct is not None and pct < 75)
+        )
+    return False
+
+
+def summarize_doc_issues(profile, current_docs, report, gst_report=None):
+    """Build per-document verification status and human-readable mismatch/rejection reasons."""
+    by_cat = {d["category"]: dict(d) for d in current_docs}
+    issues = {}
+    doc_meta = {d["category"]: d for d in (report.get("documents", []) if report else [])}
+    fields = report.get("fields", []) if report else []
+
+    categories = list(by_cat.keys())
+    for cat in ("business_registration", "identity", "supporting"):
+        if cat not in categories:
+            categories.append(cat)
+    if profile and profile["gstin"] and "gst_certificate" not in categories:
+        categories.append("gst_certificate")
+
+    for cat in categories:
+        doc = by_cat.get(cat)
+        label = CATEGORY_LABEL.get(cat, cat)
+        reasons = []
+        status = "pending"
+
+        if doc is None:
+            reasons.append(f"{label} is missing.")
+            issues[cat] = {"category": cat, "label": label, "status": "action_required", "reasons": reasons, "doc": None}
+            continue
+
+        ocr_st = doc.get("ocr_status") or "pending"
+        if ocr_st in ("failed", "unreadable", "unsupported"):
+            reasons.append(f"{label} could not be read clearly. Upload a sharper PDF, JPG, or PNG.")
+
+        if cat == "gst_certificate":
+            if gst_report and gst_report.get("applicable"):
+                for chk in gst_report.get("checks", []):
+                    if chk.get("status") in ("fail", "warn"):
+                        reasons.append(chk.get("message") or "GST registration details do not match.")
+                for fnd in gst_report.get("findings", []):
+                    if fnd.get("severity") in ("critical", "warning"):
+                        msg = fnd.get("message")
+                        if msg and msg not in reasons:
+                            reasons.append(msg)
+                status = "action_required" if reasons else "verified"
+            elif ocr_st == "done":
+                status = "verified"
+        elif cat == "authorization":
+            status = "action_required" if reasons else ("verified" if ocr_st == "done" else "pending")
+        else:
+            meta = doc_meta.get(cat)
+            if meta:
+                for note in meta.get("notes", []):
+                    if note and note not in reasons:
+                        reasons.append(note)
+                if meta.get("ocr_status") != "done" and meta.get("error") and meta["error"] not in reasons:
+                    reasons.append(meta["error"])
+            for row in fields:
+                if row.get("document") != cat:
+                    continue
+                fst = row.get("status")
+                if fst in ("mismatch", "missing", "unreadable", "expired", "review_required"):
+                    lbl = row.get("label") or row.get("field")
+                    if fst == "mismatch":
+                        ext = row.get("extracted") or "not found"
+                        ent = row.get("entered") or "—"
+                        msg = f"{lbl} mismatch: entered '{ent}', document shows '{ext}'."
+                    elif fst == "expired":
+                        msg = row.get("explanation") or f"{lbl} has expired."
+                    elif fst == "review_required":
+                        ext = row.get("extracted") or "—"
+                        ent = row.get("entered") or "—"
+                        msg = f"{lbl} needs verification: entered '{ent}', document shows '{ext}'."
+                    else:
+                        msg = f"{lbl}: {row.get('explanation') or 'missing or unreadable.'}"
+                    if msg not in reasons:
+                        reasons.append(msg)
+            if reasons:
+                has_hard = any(
+                    r.get("document") == cat and r.get("status") in ("mismatch", "expired", "unreadable", "missing")
+                    for r in fields
+                ) or ocr_st != "done"
+                status = "action_required" if (has_hard or is_action_required(profile)) else "review"
+            elif report and ocr_st == "done":
+                status = "verified"
+
+        if is_action_required(profile) and not reasons and profile["verification_status"] == "corrections_requested":
+            # Admin requested corrections without per-field failure (e.g. manual review remark)
+            status = "verified"
+
+        issues[cat] = {"category": cat, "label": label, "status": status, "reasons": reasons, "doc": doc}
+    return issues
 
 
 def _row(doc, field, entered, extracted, status, sim, conf, why, required, scope):

@@ -100,21 +100,67 @@ if (backToTop) {
   });
 }
 
-// Drag-and-drop highlight for file dropzones
+// Drag-and-drop highlight and live file preview for document dropzones
 document.querySelectorAll(".upload-dropzone").forEach((zone) => {
   const input = zone.querySelector("input[type='file']");
   const nameEl = zone.querySelector("[data-file-name]");
+  const previewEl = zone.querySelector("[data-file-preview]");
   if (!input) return;
 
-  const updateName = () => {
-    if (!nameEl) return;
-    if (input.files && input.files.length) {
+  let activeObjectUrl = null;
+  const renderPreview = () => {
+    if (activeObjectUrl) {
+      URL.revokeObjectURL(activeObjectUrl);
+      activeObjectUrl = null;
+    }
+    if (!input.files || !input.files.length) {
+      if (previewEl) {
+        previewEl.innerHTML = "";
+        previewEl.hidden = true;
+      }
+      return;
+    }
+    const file = input.files[0];
+    if (nameEl) {
+      const kb = Math.max(1, Math.round(file.size / 1024));
       nameEl.textContent = input.files.length > 1
         ? `${input.files.length} files selected`
-        : input.files[0].name;
+        : `Selected: ${file.name} (${kb} KB)`;
     }
+    if (!previewEl) return;
+    previewEl.innerHTML = "";
+    const meta = document.createElement("div");
+    meta.className = "upload-preview-bar";
+    const label = document.createElement("span");
+    label.textContent = `Ready to upload: ${file.name}`;
+    const clearBtn = document.createElement("button");
+    clearBtn.type = "button";
+    clearBtn.className = "btn btn-ghost btn-xs";
+    clearBtn.textContent = "Remove";
+    clearBtn.addEventListener("click", () => {
+      input.value = "";
+      renderPreview();
+    });
+    meta.append(label, clearBtn);
+    previewEl.appendChild(meta);
+
+    if (file.type && file.type.startsWith("image/")) {
+      activeObjectUrl = URL.createObjectURL(file);
+      const img = document.createElement("img");
+      img.src = activeObjectUrl;
+      img.alt = `Preview of ${file.name}`;
+      previewEl.appendChild(img);
+    } else if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+      activeObjectUrl = URL.createObjectURL(file);
+      const frame = document.createElement("iframe");
+      frame.src = activeObjectUrl;
+      frame.title = `Preview of ${file.name}`;
+      previewEl.appendChild(frame);
+    }
+    previewEl.hidden = false;
   };
-  input.addEventListener("change", updateName);
+
+  input.addEventListener("change", renderPreview);
   ["dragenter", "dragover"].forEach((ev) =>
     zone.addEventListener(ev, (e) => {
       e.preventDefault();
@@ -128,7 +174,7 @@ document.querySelectorAll(".upload-dropzone").forEach((zone) => {
     if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
       e.preventDefault();
       input.files = e.dataTransfer.files;
-      updateName();
+      renderPreview();
     }
   });
 });

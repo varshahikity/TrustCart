@@ -424,3 +424,92 @@ def test_ananya_rao_uppercase_ocr_matches_and_uncertain_sends_to_admin_review():
     assert field(rep_diff, "identity", "owner_name")["status"] == "mismatch"
     assert rep_diff["outcome"] == "mismatch_detected"
     assert rep_diff["decision"]["action"] == "manual_review"
+
+
+def test_mismatch_action_required_edit_single_doc_reupload_and_admin_approval(client, app):
+    from tests.conftest import seller_data
+    from tests.test_gst import GSTIN_OF, cert_file
+    gstin = GSTIN_OF["1_genuine_own_gst"]
+    # 1. Seller uploads 4 documents (3 core + GST certificate), with mismatched identity doc (H_FILES[1])
+    data = seller_data("action@seller.test", (A_FILES[0], H_FILES[1], A_FILES[2]),
+                       gstin=gstin, seller_role="owner")
+    data["gst_certificate"] = cert_file("1_genuine_own_gst")
+    r = client.post("/seller/register", data=data, content_type="multipart/form-data", follow_redirects=True)
+    assert r.status_code == 200
+
+    p, run, rep = report_for(app, "action@seller.test")
+    assert rep["outcome"] == "mismatch_detected"
+    assert p["verification_status"] == "review_required"
+
+    # 2. Seller cannot list products while Action Required / review_required
+    assert client.get("/seller/products/new").status_code == 302
+
+    # 3. Seller Dashboard displays Action Required with mismatched doc reason + Edit Details + Re-upload Document
+    dash = client.get("/seller/").data
+    assert b"Document Verification Failed" in dash
+    assert b"Action Required" in dash
+    assert b"Edit Details" in dash and b"Re-upload Document" in dash
+    assert b"Owner Identity Document" in dash
+
+    # 4. Seller preview route enforces strict owner RBAC
+    docs = q(app, "SELECT id, category FROM seller_documents WHERE seller_id=? AND is_current=1", (p["id"],))
+    assert len(docs) == 4
+    own_doc_id = docs[0]["id"]
+    assert client.get(f"/seller/documents/{own_doc_id}").status_code == 200
+    other_seller = new_client(app); login(other_seller, "seller1@demo.trustcart.local")
+    assert other_seller.get(f"/seller/documents/{own_doc_id}").status_code == 404
+    cust = new_client(app); login(cust, "customer@demo.trustcart.local")
+    assert cust.get(f"/seller/documents/{own_doc_id}").status_code == 403
+    assert cust.get("/seller/resubmit").status_code == 403
+
+    # 5. Admin sees seller in Action Required queue, adds remarks requesting corrections
+    adm = new_client(app); admin_login(adm)
+    assert b"Sunrise Traders" in adm.get("/admin/sellers?status=action_required").data
+    assert b"Action Required" in adm.get(f"/admin/sellers/{p['id']}").data
+    adm.post(f"/admin/sellers/{p['id']}/decision",
+             data={"action": "corrections", "reason": "Identity document name does not match owner name."})
+    assert b"Identity document name does not match owner name." in client.get("/seller/").data
+
+    # 6. Seller uses Edit Details (save_only) without wiping existing documents
+    resub_page = client.get("/seller/resubmit?doc=identity").data
+    assert b"Edit business" in resub_page and b"Re-upload mismatched document" in resub_page
+    client.post("/seller/resubmit", data={
+        "submit_action": "save_only",
+        "name": "Rohit Sharma",
+        "phone": "9876543210",
+        "business_name": "Sunrise Traders (Synthetic)",
+        "address": "21 Demo Market Road, Bengaluru, Karnataka 560002",
+        "business_type": "Sole proprietorship",
+        "registration_number": "DEMO-REG-1001",
+        "gstin": gstin,
+        "seller_role": "owner",
+    }, content_type="multipart/form-data", follow_redirects=True)
+    assert qone(app, "SELECT COUNT(*) AS n FROM seller_documents WHERE seller_id=? AND is_current=1", (p["id"],))["n"] == 4
+
+    # 7. Seller replaces ONLY the mismatched identity document & clicks Resubmit for Verification
+    r2 = client.post("/seller/resubmit", data={
+        "submit_action": "resubmit",
+        "name": "Rohit Sharma",
+        "phone": "9876543210",
+        "business_name": "Sunrise Traders (Synthetic)",
+        "address": "21 Demo Market Road, Bengaluru, Karnataka 560002",
+        "business_type": "Sole proprietorship",
+        "registration_number": "DEMO-REG-1001",
+        "gstin": gstin,
+        "seller_role": "owner",
+        "identity": file(A_FILES[1]),
+    }, content_type="multipart/form-data", follow_redirects=True)
+    assert r2.status_code == 200
+
+    # History & version check: 1 replaced row, 4 current rows (3 untouched + 1 updated at attempt 2)
+    assert qone(app, "SELECT COUNT(*) AS n FROM seller_documents WHERE seller_id=? AND is_current=0", (p["id"],))["n"] == 1
+    assert qone(app, "SELECT COUNT(*) AS n FROM seller_documents WHERE seller_id=? AND is_current=1", (p["id"],))["n"] == 4
+    updated_id = qone(app, "SELECT attempt FROM seller_documents WHERE seller_id=? AND category='identity' AND is_current=1", (p["id"],))
+    assert updated_id["attempt"] == 2
+
+    # 8. AI verification succeeds -> Verified/Approved & product listing unlocked (no duplicate account)
+    assert qone(app, "SELECT COUNT(*) AS n FROM users WHERE email='action@seller.test'")["n"] == 1
+    p2, run2, rep2 = report_for(app, "action@seller.test")
+    assert rep2["outcome"] == "matched" and p2["verification_status"] == "approved"
+    assert client.get("/seller/products/new").status_code == 200
+    assert b"Resubmitted" in adm.get(f"/admin/sellers/{p['id']}").data

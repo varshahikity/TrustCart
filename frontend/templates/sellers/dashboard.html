@@ -20,17 +20,49 @@
     <div class="card stat" data-reveal><span class="stat-label">Open mismatch reports</span><div class="stat-num">{{ open_reports }}</div></div>
   </div>
 
-  <div class="note-box {{ 'note-green' if s == 'approved' else 'note-blue' }}" style="margin-top:1.5rem">
-    {% if s == 'pending' %}<strong>Application received.</strong><p>Your documents are queued for checking. This page updates automatically.</p>
-    {% elif s == 'processing' %}<strong>Checking your documents now.</strong><p>We are reading the documents and comparing them with your form. This usually takes under a minute.</p>
+  <div class="note-box {{ 'note-green' if s == 'approved' else ('note-amber' if action_required else 'note-blue') }}" style="margin-top:1.5rem">
+    {% if s == 'pending' %}<strong>Pending Verification — Application received.</strong><p>Your documents are queued for verification. This page updates automatically.</p>
+    {% elif s == 'processing' %}<strong>Pending Verification — Checking your documents now.</strong><p>We are reading your documents and comparing them with your entered details. This usually takes under a minute.</p>
+    {% elif s == 'approved' %}<strong>Verified — You're approved{% if profile.admin_decision == 'auto_approve' %} automatically (match {{ '%d'|format(profile.match_percent or 0) }}%){% endif %}.</strong><p>Your seller verification is complete. You can now list products and manage orders.</p>
+      <div class="actions"><a class="btn btn-amber" href="{{ url_for('sellers.products') }}">Manage products</a> <a class="btn btn-outline-blue" href="{{ url_for('sellers.orders') }}">Orders &amp; Packing</a></div>
+    {% elif action_required %}
+      <div class="action-req-header">
+        <div>
+          <span class="badge badge-corrections_requested">Status: Action Required</span>
+          <h2 class="action-req-title">Document Verification Failed – Action Required</h2>
+        </div>
+      </div>
+      {% if s == 'rejected' and profile.admin_decision == 'auto_reject' %}
+      <p>Your application was rejected by the automatic check (match {{ '%d'|format(profile.match_percent or 0) }}%). Fix the flagged item(s) below and resubmit.</p>
+      {% elif s == 'review_required' %}
+      <p>An administrator will verify your details manually (match {{ '%d'|format(profile.match_percent or 0) }}%), or you can fix the flagged item(s) below and resubmit now.</p>
+      {% endif %}
+      {% if profile.decision_reason %}
+      <p class="action-req-remarks"><strong>{% if profile.admin_decision == 'auto_reject' %}Verification note:{% else %}Administrator remarks:{% endif %}</strong> {{ profile.decision_reason }}</p>
+      {% endif %}
+      {% if mismatched_docs %}
+      <div class="action-req-list">
+        {% for item in mismatched_docs %}
+        <div class="action-req-item">
+          <div>
+            <strong>{{ item.label }}</strong>
+            <ul>{% for r in item.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+          </div>
+          <a class="btn btn-outline-blue btn-xs" href="{{ url_for('sellers.resubmit', doc=item.category) }}#doc-{{ item.category }}">Re-upload {{ item.label }}</a>
+        </div>
+        {% endfor %}
+      </div>
+      {% elif report and report.decision.blockers %}
+      <p>Your documents matched at {{ '%d'|format(profile.match_percent or 0) }}% ({{ report.decision.blockers|join('; ') }}). Review your details or replace the flagged document below.</p>
+      {% endif %}
+      <div class="actions">
+        <a class="btn btn-primary" href="{{ url_for('sellers.resubmit', mode='edit') }}#edit-details">Edit Details</a>
+        <a class="btn btn-amber" href="{{ url_for('sellers.resubmit', mode='reupload') }}#reupload-docs">Re-upload Document</a>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('sellers.resubmit') }}">Update details and resubmit</a>
+      </div>
     {% elif s == 'review_required' %}<strong>An administrator will verify your details manually.</strong>
       <p>Your documents matched your form at {{ '%d'|format(profile.match_percent or 0) }}%, which is not high enough for automatic approval{% if report and report.decision.blockers %} ({{ report.decision.blockers|join('; ') }}){% endif %}. You can't list products until an administrator approves you.</p>
-    {% elif s == 'approved' %}<strong>You're approved{% if profile.admin_decision == 'auto_approve' %} automatically (match {{ '%d'|format(profile.match_percent or 0) }}%){% endif %}.</strong><p>You can now manage products and process orders.</p>
-      <div class="actions"><a class="btn btn-amber" href="{{ url_for('sellers.products') }}">Manage products</a> <a class="btn btn-outline-blue" href="{{ url_for('sellers.orders') }}">Orders &amp; Packing</a></div>
-    {% elif s == 'rejected' %}<strong>Your application was rejected{% if profile.admin_decision == 'auto_reject' %} by the automatic check{% endif %}.</strong><p>{{ profile.decision_reason }}</p>
-      {% if can_resubmit %}<div class="actions"><a class="btn btn-amber" href="{{ url_for('sellers.resubmit') }}">Update details and resubmit</a></div>{% endif %}
-    {% elif s == 'corrections_requested' %}<strong>The administrator asked for corrections.</strong><p>{{ profile.decision_reason }}</p>
-      <div class="actions"><a class="btn btn-amber" href="{{ url_for('sellers.resubmit') }}">Update details and resubmit</a></div>
+    {% elif s == 'rejected' %}<strong>Your application was rejected.</strong><p>{{ profile.decision_reason }}</p>
     {% elif s == 'suspended' %}<strong>Your seller account is suspended.</strong><p>{{ profile.decision_reason }}</p>{% endif %}
   </div>
 
@@ -53,10 +85,41 @@
 
   <div class="two-col-admin" style="margin-top:1.5rem">
     <div class="card"><h2>Submitted documents</h2>
-      {% if docs %}<div class="table-wrap"><table><thead><tr><th>Document</th><th>File</th><th>Read</th><th>Uploaded</th></tr></thead><tbody>
-        {% for d in docs %}<tr><td>{{ labels.get(d.category, d.category) }}</td><td>{{ d.original_name }}</td><td>{{ status_badge({'done':'match','unreadable':'unreadable','failed':'mismatch','unsupported':'mismatch','pending':'pending'}[d.ocr_status]) }}</td><td>{{ d.uploaded_at[:16] }}</td></tr>{% endfor %}
+      {% if docs %}<div class="table-wrap"><table><thead><tr><th>Document</th><th>File &amp; Version</th><th>Status</th><th>Action</th></tr></thead><tbody>
+        {% for d in docs %}
+        {% set issue = doc_issues.get(d.category) %}
+        <tr>
+          <td>
+            <strong>{{ labels.get(d.category, d.category) }}</strong>
+            {% if issue and issue.reasons %}
+              <div class="muted" style="font-size:.8rem;color:#B45309;margin-top:.2rem">{{ issue.reasons[0] }}</div>
+            {% endif %}
+          </td>
+          <td>
+            <div>{{ d.original_name }}</div>
+            <small class="muted">v{{ d.attempt }} &middot; {{ d.uploaded_at[:16] }}</small>
+          </td>
+          <td>
+            {% if issue and issue.status == 'action_required' %}
+              <span class="badge badge-rejected">Action Required</span>
+            {% elif issue and issue.status == 'verified' %}
+              <span class="badge badge-approved">Verified</span>
+            {% else %}
+              {{ status_badge({'done':'match','unreadable':'unreadable','failed':'mismatch','unsupported':'mismatch','pending':'pending'}[d.ocr_status]) }}
+            {% endif %}
+          </td>
+          <td>
+            <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+              <a class="btn btn-ghost btn-xs" href="{{ url_for('sellers.document', doc_id=d.id) }}" target="_blank" rel="noopener">Preview</a>
+              {% if can_resubmit and (not issue or issue.status != 'verified') %}
+              <a class="btn btn-outline-blue btn-xs" href="{{ url_for('sellers.resubmit', doc=d.category) }}#doc-{{ d.category }}">Re-upload</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
       </tbody></table></div>{% else %}<p class="muted">No documents on file.</p>{% endif %}
-      {% if previous %}<p class="muted" style="margin-inline:1.35rem">{{ previous|length }} earlier file(s) were replaced by your resubmission and are kept for the record.</p>{% endif %}</div>
+      {% if previous %}<p class="muted" style="margin-inline:1.35rem">{{ previous|length }} earlier file(s) were replaced by your resubmission and are kept for version history.</p>{% endif %}</div>
     <div class="card"><h2>Verification attempts</h2>
       {% if runs %}<div class="table-wrap"><table><thead><tr><th>#</th><th>When</th><th>Type</th><th>Result</th></tr></thead><tbody>
         {% for r in runs %}<tr><td>{{ r.attempt }}</td><td>{{ r.started_at[:16] }}</td><td>{{ r.trigger.replace('_', ' ') }}</td>
