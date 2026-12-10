@@ -49,8 +49,8 @@ def test_catalogue_search_filter_and_categories(client):
     for slug in ("bags-accessories", "books-stationery", "computer-accessories", "electronics", "fashion", "home-kitchen"):
         assert client.get(f"/static/images/categories/{slug}.jpg").status_code == 200
     home = client.get("/").data
-    assert b"From seller review to a QR-checked delivery" in home
-    assert b"Shop by Category" in home
+    assert b"From seller review to a" in home and b"QR</span>-checked delivery" in home
+    assert b"Shop by <span>Category</span>" in home
     assert b"Shop Now" in home
 
 

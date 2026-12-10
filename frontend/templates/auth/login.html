@@ -36,7 +36,43 @@
 </header>
 {% endblock %}
 
-{% block footer %}{% endblock %}
+{% block footer %}
+<footer class="login-footer no-print">
+  <div class="wrap login-footer-inner">
+    <div class="login-footer-left">
+      <a class="login-footer-brand" href="{{ url_for('main.home') }}" aria-label="{{ brand }} home">
+        <span class="login-footer-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 36 36" fill="none">
+            <path d="M5 7h4.2l3.6 15.2a2 2 0 0 0 2 1.5h12.1a2 2 0 0 0 1.9-1.5l2.5-10.2H10.5" stroke="#2563eb" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M13 15.5h15.5M14.5 19.5h12.5" stroke="#3b82f6" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="15.5" cy="29" r="2.3" fill="#1d4ed8"/>
+            <circle cx="26.5" cy="29" r="2.3" fill="#1d4ed8"/>
+          </svg>
+        </span>
+        <span class="login-footer-word">{{ brand_a }}{% if brand_b %}<b>{{ brand_b }}</b>{% endif %}</span>
+      </a>
+      <span class="login-footer-sep" aria-hidden="true">|</span>
+      <nav class="login-footer-links" aria-label="Footer links">
+        <a href="{{ url_for('main.about') }}">About</a>
+        <span aria-hidden="true">|</span>
+        <a href="{{ url_for('main.contact') }}">Help</a>
+        <span aria-hidden="true">|</span>
+        <a href="{{ url_for('main.about') }}#privacy">Privacy Policy</a>
+        <span aria-hidden="true">|</span>
+        <a href="{{ url_for('main.how_it_works') }}">Terms &amp; Conditions</a>
+      </nav>
+    </div>
+
+    <a class="btn-admin-footer" href="{{ url_for('admin.login') }}">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="5" y="11" width="14" height="10" rx="2"/>
+        <path d="M8 11V8a4 4 0 0 1 8 0v3"/>
+      </svg>
+      <span>Administrator Access</span>
+    </a>
+  </div>
+</footer>
+{% endblock %}
 
 {% block content %}
 {% set cust_val = customer_email if customer_email else (email if active_role == '' else '') %}
@@ -255,50 +291,6 @@
         </div>
       </article>
     </div>
-
-    <!-- Separate Admin Login Section -->
-    <section class="admin-access-card" aria-labelledby="admin-access-heading">
-      <div class="admin-access-left">
-        <span class="admin-shield-illus" aria-hidden="true">
-          <svg width="56" height="60" viewBox="0 0 56 60" fill="none">
-            <defs>
-              <linearGradient id="adminShieldGrad" x1="8" y1="4" x2="48" y2="56" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#3B82F6"/>
-                <stop offset="1" stop-color="#1E40AF"/>
-              </linearGradient>
-            </defs>
-            <path d="M28 4L50 12.2v15.4c0 13.4-9.1 24.4-22 28.4C15.1 52 6 41 6 27.6V12.2L28 4z" fill="url(#adminShieldGrad)"/>
-            <rect x="20" y="27" width="16" height="13" rx="3" fill="#FFFFFF"/>
-            <path d="M23 27v-4.5a5 5 0 0 1 10 0V27" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
-            <circle cx="28" cy="32.5" r="1.8" fill="#1E40AF"/>
-            <path d="M28 34v2.6" stroke="#1E40AF" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
-        </span>
-        <span class="admin-access-divider" aria-hidden="true"></span>
-        <div class="admin-access-copy">
-          <h2 id="admin-access-heading" class="admin-kicker">Administrator Access</h2>
-          <p class="admin-title">Admin Login</p>
-          <p class="admin-sub">For authorized administrators only</p>
-        </div>
-      </div>
-
-      <a class="btn btn-admin-access" href="{{ url_for('admin.login') }}">
-        <span>Secure Admin Login</span>
-        <span class="admin-arrow-circle" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
-        </span>
-      </a>
-    </section>
-
-    <nav class="login-subnav" aria-label="Quick links">
-      <a href="{{ url_for('main.home') }}">Home</a>
-      <span aria-hidden="true">&middot;</span>
-      <a href="{{ url_for('products.catalogue') }}">Browse Products</a>
-      <span aria-hidden="true">&middot;</span>
-      <a href="{{ url_for('verification.scanner') }}">Verify Order</a>
-      <span aria-hidden="true">&middot;</span>
-      <a href="{{ url_for('main.how_it_works') }}">How It Works</a>
-    </nav>
   </section>
 </div>
 {% endblock %}

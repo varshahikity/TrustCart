@@ -3,10 +3,10 @@
 {% block title %}Categories{% endblock %}
 {% block breadcrumbs %}<nav class="wrap crumbs" aria-label="Breadcrumb"><a href="{{ url_for('main.home') }}">Home</a> / Categories</nav>{% endblock %}
 {% block content %}
-<section class="section tight section-editorial">
+<section class="section tight">
   <div class="wrap">
-    <span class="pill">{{ icon('grid', 16) }} Marketplace catalogue</span>
-    <h1 class="h1-sm">Shop by Category</h1>
+    <span class="cat-browse-pill">BROWSE CATEGORIES</span>
+    <h1 class="h1-sm cat-section-title">Shop by <span>Category</span></h1>
     <p class="muted-lg">Discover top categories and find what you love.</p>
     <div class="cat-split-grid">
       {% for c in categories %}

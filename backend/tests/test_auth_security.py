@@ -124,7 +124,6 @@ def test_login_page_and_admin_page_structure(client):
         b"New customer?",
         b"New seller?",
         b"Administrator Access",
-        b"Secure Admin Login",
         b'href="/admin/login"',
         b'name="login_role" value="customer"',
         b'name="login_role" value="seller"',

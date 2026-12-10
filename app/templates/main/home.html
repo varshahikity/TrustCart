@@ -58,25 +58,25 @@
   </div>
 </section>
 
-<section class="section section-editorial section-workflow">
+<section class="section section-workflow">
   <div class="wrap">
-    <div class="center" data-reveal>
-      <span class="kicker">HOW IT WORKS</span>
-      <h2>From seller review to a QR-checked delivery</h2>
+    <div class="center hw-head" data-reveal>
+      <span class="hw-kicker"><span>HOW IT WORKS</span></span>
+      <h2 class="hw-title">From seller review to a <span class="hw-qr-blue">QR</span>-checked delivery</h2>
       <p class="muted-lg">A secure and transparent shopping experience, every step of the way.</p>
     </div>
     <ol class="hw-flow">
-      {% for kind, title, desc in [
-      ('registration', 'Seller Registration', 'Seller creates an account and uploads business registration documents.'),
-      ('screening', 'AI Document Screening', 'OCR and rule-based checks examine uploaded documents. Inconsistent details are flagged for admin review.'),
-      ('listing', 'Product Listing', 'Only approved sellers can list their products.'),
-      ('orders', 'Customer Orders', 'Customers browse and purchase products.'),
-      ('packing', 'Packing Checklist', 'Seller confirms items before generating the package QR code.'),
-      ('qr', 'QR Verification', 'Customer scans the QR code to verify the order and confirm receipt or report a mismatch.')] %}
+      {% for title, desc in [
+      ('Seller Registration', 'A business signs up and uploads its registration documents.'),
+      ('AI Document Screening', 'OCR and rule checks flag missing or inconsistent details.'),
+      ('Product Listing', 'Only approved sellers can list their products.'),
+      ('Customer Orders', 'Customers browse and purchase products.'),
+      ('Packing Checklist', 'Seller confirms items before generating QR code.'),
+      ('QR Verification', 'Customer scans the QR code to verify the order.')] %}
       <li class="hw-step" data-reveal>
-        <span class="hw-num" aria-hidden="true">{{ loop.index }}</span>
+        <span class="hw-num {{ 'hw-num-navy' if loop.first }}" aria-hidden="true">{{ loop.index }}</span>
         <div class="card hw-card">
-          {{ workflow_illus(kind) }}
+          {{ workflow_illus(loop.index) }}
           <h3>{{ title }}</h3>
           <p>{{ desc }}</p>
         </div>
@@ -89,15 +89,15 @@
   </div>
 </section>
 
-<section class="section section-alt section-editorial">
+<section class="section section-alt">
   <div class="wrap">
-    <div class="section-head" data-reveal>
+    <div class="section-head cat-section-head" data-reveal>
       <div>
-        <span class="kicker">CURATED MARKETPLACE</span>
-        <h2>Shop by Category</h2>
-        <p class="muted-lg" style="margin:.25rem 0 0">Discover top categories and find what you love.</p>
+        <span class="cat-browse-pill">BROWSE CATEGORIES</span>
+        <h2 class="cat-section-title">Shop by <span>Category</span></h2>
+        <p class="muted-lg" style="margin:.2rem 0 0">Discover top categories and find what you love.</p>
       </div>
-      <a class="btn btn-navy btn-sm" href="{{ url_for('main.categories') }}">All categories <span aria-hidden="true">&rarr;</span></a>
+      <a class="btn btn-navy-pill" href="{{ url_for('main.categories') }}">View All Categories <span aria-hidden="true">&rarr;</span></a>
     </div>
     <div class="cat-split-grid">
       {% for c in categories %}
