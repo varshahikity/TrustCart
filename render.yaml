@@ -4,7 +4,7 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: python -m flask --app app init-db && python -m flask --app app seed-demo && python -m flask --app app seed-qr-demo && python -m flask --app app bootstrap-admin && gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
+    startCommand: python -m flask --app app check-db && python -m flask --app app init-db && python -m flask --app app seed-demo && python -m flask --app app seed-qr-demo && python -m flask --app app bootstrap-admin && gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
     healthCheckPath: /healthz
     envVars:
       - key: PYTHON_VERSION
@@ -21,10 +21,9 @@ services:
         value: "true"
       - key: GST_PROVIDER
         value: manual
+      # Configure External Database URL in Render Environment when web service & DB are in different regions
       - key: DATABASE_URL
-        fromDatabase:
-          name: trustcart-db
-          property: connectionString
+        sync: false
 
 databases:
   - name: trustcart-db

@@ -4,7 +4,7 @@ import sqlite3
 import time
 from datetime import datetime
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 import click
 from flask import current_app, g
@@ -359,7 +359,22 @@ def seed_qr_demo_command():
     click.echo(seed_qr_orders(get_db(), current_app.config))
 
 
+@click.command("check-db")
+@with_appcontext
+def check_db_command():
+    """Verify database connectivity before initialization or server startup."""
+    row = get_db().execute("SELECT 1").fetchone()
+    if not row or row[0] != 1:
+        raise click.ClickException("Database health query returned an unexpected result.")
+    if is_postgres():
+        parsed = urlparse(current_app.config["DATABASE_URL"])
+        sslmode = parse_qs(parsed.query).get("sslmode", ["default"])[0]
+        click.echo(f"PostgreSQL connection verified (host={parsed.hostname or 'unknown'}, sslmode={sslmode}).")
+    else:
+        click.echo(f"SQLite connection verified (path={current_app.config['DATABASE']}).")
+
+
 def init_app(app):
     app.teardown_appcontext(close_db)
-    for cmd in (init_db_command, reset_db_command, seed_demo_command, seed_qr_demo_command, prune_demo_products_command):
+    for cmd in (check_db_command, init_db_command, reset_db_command, seed_demo_command, seed_qr_demo_command, prune_demo_products_command):
         app.cli.add_command(cmd)

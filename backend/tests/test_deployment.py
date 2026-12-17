@@ -64,6 +64,8 @@ def test_bootstrap_admin_cli(tmp_path, monkeypatch):
         "UPLOAD_FOLDER": str(tmp_path / "uploads"),
     })
     runner = app.test_cli_runner()
+    chk_res = runner.invoke(args=["check-db"])
+    assert chk_res.exit_code == 0 and "connection verified" in chk_res.output.lower()
     init_res = runner.invoke(args=["init-db"])
     assert init_res.exit_code == 0
 
@@ -113,6 +115,11 @@ def test_normalize_database_url_and_render_postgres_requirement(monkeypatch):
     assert normalize_database_url(
         "postgresql://u:p@dpg-abc-a.oregon-postgres.render.com/trustcart?sslmode=verify-full"
     ).endswith("sslmode=verify-full")
+    # Duplicate sslmode parameters (e.g. ?sslmode=require&sslmode=require) are collapsed to one
+    deduped = normalize_database_url(
+        "postgres://u:p@dpg-abc-a.ohio-postgres.render.com/trustcart?sslmode=require&sslmode=require&connect_timeout=10"
+    )
+    assert deduped.count("sslmode=") == 1 and "sslmode=require" in deduped and "connect_timeout=10" in deduped
 
     schema_pg = Path(__file__).resolve().parent.parent / "database" / "schema_pg.sql"
     stmts = _split_sql_statements(schema_pg.read_text(encoding="utf-8"))

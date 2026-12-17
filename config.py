@@ -1,6 +1,6 @@
 import os
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -17,10 +17,20 @@ def normalize_database_url(url=""):
         url = "postgresql://" + url[len("postgres://"):]
     parsed = urlparse(url)
     host = (parsed.hostname or "").lower()
-    if host.endswith(".render.com") and "sslmode=" not in parsed.query.lower():
-        sep = "&" if parsed.query else "?"
-        url = f"{url}{sep}sslmode=require"
-    return url
+    params = parse_qsl(parsed.query, keep_blank_values=True)
+    cleaned = []
+    seen_ssl = None
+    for k, v in params:
+        if k.lower() == "sslmode":
+            if seen_ssl is None and v:
+                seen_ssl = v
+            continue
+        cleaned.append((k, v))
+    if seen_ssl is not None:
+        cleaned.append(("sslmode", seen_ssl))
+    elif host.endswith(".render.com"):
+        cleaned.append(("sslmode", "require"))
+    return urlunparse(parsed._replace(query=urlencode(cleaned)))
 
 
 def _database_url():
