@@ -1,8 +1,10 @@
 import re
 import shutil
 import sqlite3
+import time
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlparse
 
 import click
 from flask import current_app, g
@@ -107,11 +109,47 @@ def translate_sql_for_pg(sql):
     return s, wants_id
 
 
+def _split_sql_statements(script):
+    """Split a DDL/seed SQL script into standalone non-empty statements."""
+    statements, buf = [], []
+    in_single = False
+    i = 0
+    n = len(script)
+    while i < n:
+        ch = script[i]
+        if not in_single and ch == "-" and i + 1 < n and script[i + 1] == "-":
+            while i < n and script[i] != "\n":
+                i += 1
+            continue
+        if ch == "'":
+            buf.append(ch)
+            if in_single and i + 1 < n and script[i + 1] == "'":
+                buf.append("'")
+                i += 2
+                continue
+            in_single = not in_single
+        elif ch == ";" and not in_single:
+            stmt = "".join(buf).strip()
+            if stmt:
+                statements.append(stmt)
+            buf = []
+        else:
+            buf.append(ch)
+        i += 1
+    tail = "".join(buf).strip()
+    if tail:
+        statements.append(tail)
+    return statements
+
+
 class PgConnection:
     def __init__(self, conn):
         self._conn = conn
 
     def execute(self, sql, params=()):
+        if re.fullmatch(r"BEGIN(\s+IMMEDIATE)?", sql.strip(), re.I):
+            if psycopg is not None and self._conn.info.transaction_status == psycopg.pq.TransactionStatus.INTRANS:
+                return PgCursor(_NoOpCursor())
         pg_sql, wants_id = translate_sql_for_pg(sql)
         cur = self._conn.cursor(row_factory=dict_row)
         cur.execute(pg_sql, tuple(params) if params else ())
@@ -124,7 +162,8 @@ class PgConnection:
 
     def executescript(self, script):
         cur = self._conn.cursor()
-        cur.execute(script)
+        for stmt in _split_sql_statements(script):
+            cur.execute(stmt)
         return cur
 
     def commit(self):
@@ -137,9 +176,42 @@ class PgConnection:
         self._conn.close()
 
 
+class _NoOpCursor:
+    rowcount = 0
+
+    def fetchone(self):
+        return None
+
+    def fetchall(self):
+        return []
+
+    def __iter__(self):
+        return iter(())
+
+
 def is_postgres(app=None):
     cfg = (app or current_app).config
     return bool(cfg.get("DATABASE_URL"))
+
+
+def _connect_postgres(dsn, retries=4, delay=2.5):
+    last_exc = None
+    for attempt in range(1, retries + 1):
+        try:
+            return psycopg.connect(dsn, connect_timeout=15)
+        except psycopg.OperationalError as exc:
+            last_exc = exc
+            if attempt < retries:
+                current_app.logger.warning(
+                    "PostgreSQL connection attempt %d/%d failed (%s); retrying in %.1fs...",
+                    attempt, retries, exc, delay,
+                )
+                time.sleep(delay)
+    host = urlparse(dsn).hostname or "<unknown>"
+    raise psycopg.OperationalError(
+        f"{last_exc} — Verify that trustcart-ai and trustcart-db are in the SAME Render region, "
+        f"trustcart-db is active, and DATABASE_URL points to the current database host (currently '{host}')."
+    ) from last_exc
 
 
 def get_db():
@@ -147,9 +219,11 @@ def get_db():
         if is_postgres():
             if psycopg is None:
                 raise RuntimeError("DATABASE_URL is set, but psycopg is not installed.")
-            raw = psycopg.connect(current_app.config["DATABASE_URL"], connect_timeout=15)
+            raw = _connect_postgres(current_app.config["DATABASE_URL"])
             g.db = PgConnection(raw)
         else:
+            if (current_app.config.get("REQUIRE_POSTGRES")) and not current_app.config.get("TESTING"):
+                raise RuntimeError("DATABASE_URL is required in production; refusing SQLite fallback.")
             g.db = sqlite3.connect(current_app.config["DATABASE"], timeout=15)
             g.db.row_factory = sqlite3.Row
             g.db.execute("PRAGMA foreign_keys = ON")

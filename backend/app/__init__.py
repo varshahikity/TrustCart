@@ -4,7 +4,7 @@ from flask import Flask, render_template
 from flask_wtf.csrf import CSRFProtect
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from config import Config
+from config import Config, normalize_database_url
 from app import db
 
 csrf = CSRFProtect()
@@ -26,6 +26,15 @@ def create_app(test_config=None):
     app.config.from_object(Config)
     if test_config:
         app.config.update(test_config)
+    if not test_config or ("DATABASE_URL" not in test_config and "DATABASE" not in test_config):
+        env_url = normalize_database_url(app.config.get("DATABASE_URL") or os.environ.get("DATABASE_URL", ""))
+        if env_url:
+            app.config["DATABASE_URL"] = env_url
+
+    if (os.environ.get("RENDER") or app.config.get("REQUIRE_POSTGRES")) and not app.config.get("TESTING") and not app.config.get("DATABASE_URL"):
+        raise RuntimeError(
+            "DATABASE_URL is required in production on Render; refusing to fall back to ephemeral SQLite."
+        )
 
     # Honour reverse-proxy headers (Render TLS proxy) for HTTPS URLs and client IP rate limiting.
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)

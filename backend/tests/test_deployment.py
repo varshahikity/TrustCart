@@ -99,3 +99,43 @@ def test_schema_pg_file_exists_and_has_core_tables():
         "mismatch_reports",
     ):
         assert f"CREATE TABLE IF NOT EXISTS {table}" in text
+
+
+def test_normalize_database_url_and_render_postgres_requirement(monkeypatch):
+    import pytest
+    from config import normalize_database_url
+    from app.db import _split_sql_statements
+
+    assert normalize_database_url("postgres://u:p@dpg-abc-a/trustcart") == "postgresql://u:p@dpg-abc-a/trustcart"
+    assert normalize_database_url(
+        "postgres://u:p@dpg-abc-a.oregon-postgres.render.com/trustcart"
+    ) == "postgresql://u:p@dpg-abc-a.oregon-postgres.render.com/trustcart?sslmode=require"
+    assert normalize_database_url(
+        "postgresql://u:p@dpg-abc-a.oregon-postgres.render.com/trustcart?sslmode=verify-full"
+    ).endswith("sslmode=verify-full")
+
+    schema_pg = Path(__file__).resolve().parent.parent / "database" / "schema_pg.sql"
+    stmts = _split_sql_statements(schema_pg.read_text(encoding="utf-8"))
+    assert len(stmts) >= 20
+    assert stmts[0].startswith("CREATE TABLE IF NOT EXISTS schema_meta")
+    assert stmts[-1].startswith("INSERT INTO schema_meta")
+
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    with pytest.raises(RuntimeError, match="DATABASE_URL is required"):
+        create_app({"TESTING": False, "REQUIRE_POSTGRES": True, "DATABASE_URL": ""})
+
+
+def test_seed_qr_orders_restores_missing_qr_png_without_duplicating_rows(app):
+    import os
+    from app.db import get_db
+    from database.seed_demo_data import seed_qr_orders
+
+    qr_file = os.path.join(app.config["UPLOAD_FOLDER"], "qr_codes", "TC-DEMO-0001.png")
+    if os.path.isfile(qr_file):
+        os.remove(qr_file)
+    assert not os.path.isfile(qr_file)
+    with app.app_context():
+        msg = seed_qr_orders(get_db(), app.config)
+        assert "0 created" in msg
+    assert os.path.isfile(qr_file)

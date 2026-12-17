@@ -186,6 +186,10 @@ def seed_qr_orders(conn, cfg):
          [("Leather Wallet", 1)], QR_DEMO["cancelled"]),
     ]
     for public_id, cust, sell, status, items, token in specs:
+        qr_rel = f"{public_id}.png"
+        qr_file = os.path.join(cfg["UPLOAD_FOLDER"], "qr_codes", qr_rel)
+        if not os.path.isfile(qr_file):
+            qr_service.make_qr_png(qr_service.verify_url(cfg["APP_BASE_URL"], token), qr_file)
         if conn.execute("SELECT 1 FROM orders WHERE public_id=?", (public_id,)).fetchone():
             continue
         sid = pid_for(sell)
@@ -208,9 +212,6 @@ def seed_qr_orders(conn, cfg):
                           0 if status == "cancelled" else 1, None))
             if status != "cancelled":
                 conn.execute("UPDATE products SET stock=CASE WHEN stock-? > 0 THEN stock-? ELSE 0 END WHERE id=?", (qty, qty, p["id"]))
-        qr_rel = f"{public_id}.png"
-        qr_service.make_qr_png(qr_service.verify_url(cfg["APP_BASE_URL"], token),
-                               os.path.join(cfg["UPLOAD_FOLDER"], "qr_codes", qr_rel))
         conn.execute("""INSERT INTO order_verification_tokens (order_id,token_hash,qr_path,active,revoked_at,revoked_reason)
                         VALUES (?,?,?,?,?,?)""",
                      (oid, qr_service.hash_token(token), qr_rel, 0 if status == "cancelled" else 1,

@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from urllib.parse import urlparse
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -8,11 +9,22 @@ def _bool(name, default):
     return os.environ.get(name, str(default)).strip().lower() in ("1", "true", "yes", "on")
 
 
-def _database_url():
-    url = os.environ.get("DATABASE_URL", "").strip()
+def normalize_database_url(url=""):
+    url = (url or "").strip()
+    if not url:
+        return ""
     if url.startswith("postgres://"):
         url = "postgresql://" + url[len("postgres://"):]
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if host.endswith(".render.com") and "sslmode=" not in parsed.query.lower():
+        sep = "&" if parsed.query else "?"
+        url = f"{url}{sep}sslmode=require"
     return url
+
+
+def _database_url():
+    return normalize_database_url(os.environ.get("DATABASE_URL", ""))
 
 
 _APP_BASE = (os.environ.get("APP_BASE_URL") or os.environ.get("RENDER_EXTERNAL_URL") or "http://127.0.0.1:5000").strip().rstrip("/")
@@ -28,6 +40,7 @@ class Config:
 
     # ---- Storage ----
     DATABASE_URL = _database_url()
+    REQUIRE_POSTGRES = _bool("REQUIRE_POSTGRES", _bool("RENDER", False))
     DATABASE = os.environ.get("DATABASE", str(BASE_DIR / "instance" / "trustcart.db"))
     UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER", str(BASE_DIR / "uploads"))
     MAX_CONTENT_LENGTH = 24 * 1024 * 1024   # whole request
